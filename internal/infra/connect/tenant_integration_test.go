@@ -431,13 +431,65 @@ func TestCreateEventOverTransportRejectsCreatorWhoLostMembership(t *testing.T) {
 		t.Fatalf("CreateEvent() error code = %v, want %v", got, want)
 	}
 
-	res, err := p.tenantClient.ListEvents(authorized(context.Background(), token), &tenantv1.ListEventsRequest{TenantId: tenant.PublicID(), IncludeArchived: true})
+	events, err := p.tenants.ListEventsByTenantID(context.Background(), tenant.ID(), tenantrepository.ListEventsFilter{IncludeArchived: true})
+	if err != nil {
+		t.Fatalf("ListEventsByTenantID() error = %v", err)
+	}
+
+	if len(events) != 0 {
+		t.Errorf("ListEventsByTenantID() = %v, want no event", events)
+	}
+
+	_, err = p.tenantClient.ListEvents(authorized(context.Background(), token), &tenantv1.ListEventsRequest{TenantId: tenant.PublicID(), IncludeArchived: true})
+	if got, want := connectrpc.CodeOf(err), connectrpc.CodePermissionDenied; got != want {
+		t.Fatalf("ListEvents() error code = %v, want %v", got, want)
+	}
+}
+
+func TestEventsOverTransportAreLimitedToTheStaffsEventRoles(t *testing.T) {
+	p := newProcess(t)
+	tenant := p.createTenant(t, "0123456789abcdef", "Event Host")
+	p.addTenantMember(t, tenant.ID(), callerSubject, relationdomain.RoleOwner)
+	token := p.mintTenantAccessToken(t, tenant.PublicID())
+
+	assigned := p.createEvent(t, token, tenant.PublicID(), "Festival 1")
+	unassigned := p.createEvent(t, token, tenant.PublicID(), "Festival 2")
+
+	unassignedEvent, err := p.tenants.FindEventByPublicID(context.Background(), unassigned.GetEventId())
+	if err != nil {
+		t.Fatalf("FindEventByPublicID() error = %v", err)
+	}
+
+	if err := p.memberships.RevokeEventRole(context.Background(), unassignedEvent.ID(), callerSubject); err != nil {
+		t.Fatalf("RevokeEventRole() error = %v", err)
+	}
+
+	p.changeTenantRole(t, tenant.ID(), callerSubject, relationdomain.RoleStaff)
+
+	res, err := p.tenantClient.ListEvents(authorized(context.Background(), token), &tenantv1.ListEventsRequest{TenantId: tenant.PublicID()})
 	if err != nil {
 		t.Fatalf("ListEvents() error = %v", err)
 	}
 
-	if events := res.GetEvents(); len(events) != 0 {
-		t.Errorf("ListEvents() = %v, want no event", events)
+	if got, want := eventIDs(res.GetEvents()), []string{assigned.GetEventId()}; !slices.Equal(got, want) {
+		t.Errorf("ListEvents() = %v, want %v", got, want)
+	}
+
+	transition := func(eventID string) error {
+		_, err := p.tenantClient.TransitionEventStatus(authorized(context.Background(), token), &tenantv1.TransitionEventStatusRequest{
+			EventId: eventID,
+			To:      tenantv1.EventStatus_EVENT_STATUS_OPEN,
+		})
+
+		return err
+	}
+
+	if got, want := connectrpc.CodeOf(transition(unassigned.GetEventId())), connectrpc.CodePermissionDenied; got != want {
+		t.Errorf("TransitionEventStatus(unassigned) error code = %v, want %v", got, want)
+	}
+
+	if err := transition(assigned.GetEventId()); err != nil {
+		t.Errorf("TransitionEventStatus(assigned) error = %v", err)
 	}
 }
 

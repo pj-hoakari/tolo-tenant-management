@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/pj-hoakari/tolo-tenant-management/internal/identifier"
@@ -485,6 +486,10 @@ func (s *TenantService) TransitionEventStatus(ctx context.Context, input Transit
 		return domain.Event{}, err
 	}
 
+	if err := s.requireEventAccess(ctx, event); err != nil {
+		return domain.Event{}, err
+	}
+
 	updatedEvent, err := event.TransitionTo(input.To)
 	if err != nil {
 		return domain.Event{}, err
@@ -517,7 +522,54 @@ func (s *TenantService) ListEvents(ctx context.Context, tenantPublicID string, i
 		return nil, err
 	}
 
-	filter := repository.ListEventsFilter{IncludeArchived: includeArchived, Limit: repository.MaxListEvents}
+	membership, err := s.callerMembership(ctx, tenant.ID())
+	if err != nil {
+		return nil, err
+	}
+
+	filter := repository.ListEventsFilter{IncludeArchived: includeArchived, Limit: repository.MaxListEvents, EventIDs: nil}
+
+	if !seesAllEvents(membership) {
+		for _, eventRole := range membership.EventRoles() {
+			filter.EventIDs = append(filter.EventIDs, eventRole.EventID())
+		}
+
+		if len(filter.EventIDs) == 0 {
+			return []domain.Event{}, nil
+		}
+	}
 
 	return s.tenantRepository.ListEventsByTenantID(ctx, tenant.ID(), filter)
+}
+
+func (s *TenantService) requireEventAccess(ctx context.Context, event domain.Event) error {
+	membership, err := s.callerMembership(ctx, event.TenantID())
+	if err != nil {
+		return err
+	}
+
+	if seesAllEvents(membership) || slices.ContainsFunc(membership.EventRoles(), func(eventRole relationdomain.EventRole) bool {
+		return eventRole.EventID() == event.ID()
+	}) {
+		return nil
+	}
+
+	return ErrPermissionDenied
+}
+
+func (s *TenantService) callerMembership(ctx context.Context, tenantID string) (relationdomain.Membership, error) {
+	membership, member, err := s.permissions.CurrentMembership(ctx, tenantID)
+	if err != nil {
+		return relationdomain.Membership{}, err
+	}
+
+	if !member {
+		return relationdomain.Membership{}, ErrPermissionDenied
+	}
+
+	return membership, nil
+}
+
+func seesAllEvents(membership relationdomain.Membership) bool {
+	return membership.TenantRole().Grants(ScopeTenantWrite)
 }

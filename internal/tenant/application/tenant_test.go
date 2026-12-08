@@ -79,13 +79,15 @@ func (r *membershipRecorder) GrantEventRole(_ context.Context, eventID, userID s
 
 // permissionStub stands in for the relation side's current-permission check.
 type permissionStub struct {
-	err      error
-	tenantID string
-	scope     string
-	calls     int
-	allowed   bool
-	role      relationdomain.Role
-	notMember bool
+	err        error
+	tenantID   string
+	scope      string
+	calls      int
+	allowed    bool
+	role       relationdomain.Role
+	notMember  bool
+	staff      bool
+	eventRoles []relationdomain.EventRole
 }
 
 func (s *permissionStub) Allowed(_ context.Context, tenantID, scope string) (bool, error) {
@@ -99,6 +101,15 @@ func (s *permissionStub) CurrentRole(_ context.Context, tenantID string) (relati
 	s.tenantID = tenantID
 
 	return s.role, !s.notMember, s.err
+}
+
+func (s *permissionStub) CurrentMembership(_ context.Context, tenantID string) (relationdomain.Membership, bool, error) {
+	role := relationdomain.RoleOwner
+	if s.staff {
+		role = relationdomain.RoleStaff
+	}
+
+	return relationdomain.NewMembership("user-id", tenantID, "tenant-public-id", role, relationdomain.DisplayName{}, time.Time{}, s.eventRoles), !s.notMember, s.err
 }
 
 func newService(repo *MockTenantRepository, options ...application.Option) *application.TenantService {
@@ -412,6 +423,110 @@ func TestListEvents(t *testing.T) {
 
 			if want := events; !slices.Equal(got, want) {
 				t.Errorf("ListEvents() = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
+
+func TestListEventsForStaff(t *testing.T) {
+	t.Parallel()
+
+	tenant := domain.NewTenant("tenant-id", "tenant-public-id", "Acme", "standard", domain.TenantOwnershipStateOwned, domain.Subdomain{}, false)
+	assigned := domain.NewEvent("event-1", "event-public-id-1", tenant.ID(), tenant.PublicID(), "Festival 1", domain.EventStatusDraft)
+
+	t.Run("assigned events only", func(t *testing.T) {
+		t.Parallel()
+
+		ctrl := gomock.NewController(t)
+		repo := NewMockTenantRepository(ctrl)
+		repo.EXPECT().FindTenantByPublicID(gomock.Any(), tenant.PublicID()).Return(tenant, nil)
+
+		wantFilter := repository.ListEventsFilter{Limit: repository.MaxListEvents, EventIDs: []string{assigned.ID()}}
+		repo.EXPECT().ListEventsByTenantID(gomock.Any(), tenant.ID(), wantFilter).Return([]domain.Event{assigned}, nil)
+		permissions := &permissionStub{staff: true, eventRoles: []relationdomain.EventRole{relationdomain.NewEventRole(assigned.ID(), assigned.PublicID(), relationdomain.RoleStaff)}}
+		service := application.NewTenantService(repo, passthroughTransactor{}, &membershipRecorder{}, permissions)
+
+		got, err := service.ListEvents(withTenant(context.Background(), tenant.PublicID()), tenant.PublicID(), false)
+		if err != nil {
+			t.Fatalf("ListEvents() error = %v", err)
+		}
+
+		if want := []domain.Event{assigned}; !slices.Equal(got, want) {
+			t.Errorf("ListEvents() = %#v, want %#v", got, want)
+		}
+	})
+
+	t.Run("no event roles", func(t *testing.T) {
+		t.Parallel()
+
+		ctrl := gomock.NewController(t)
+		repo := NewMockTenantRepository(ctrl)
+		repo.EXPECT().FindTenantByPublicID(gomock.Any(), tenant.PublicID()).Return(tenant, nil)
+		service := application.NewTenantService(repo, passthroughTransactor{}, &membershipRecorder{}, &permissionStub{staff: true})
+
+		got, err := service.ListEvents(withTenant(context.Background(), tenant.PublicID()), tenant.PublicID(), false)
+		if err != nil {
+			t.Fatalf("ListEvents() error = %v", err)
+		}
+
+		if len(got) != 0 {
+			t.Errorf("ListEvents() = %#v, want none", got)
+		}
+	})
+
+	t.Run("not a member", func(t *testing.T) {
+		t.Parallel()
+
+		ctrl := gomock.NewController(t)
+		repo := NewMockTenantRepository(ctrl)
+		repo.EXPECT().FindTenantByPublicID(gomock.Any(), tenant.PublicID()).Return(tenant, nil)
+		service := application.NewTenantService(repo, passthroughTransactor{}, &membershipRecorder{}, &permissionStub{notMember: true})
+
+		_, err := service.ListEvents(withTenant(context.Background(), tenant.PublicID()), tenant.PublicID(), false)
+		if !errors.Is(err, application.ErrPermissionDenied) {
+			t.Fatalf("ListEvents() error = %v, want %v", err, application.ErrPermissionDenied)
+		}
+	})
+}
+
+func TestTransitionEventStatusRequiresOwnerOrEventRole(t *testing.T) {
+	t.Parallel()
+
+	event := domain.NewEvent("event-id", "event-public-id", "tenant-id", "tenant-public-id", "Festival", domain.EventStatusDraft)
+	otherRole := relationdomain.NewEventRole("other-event-id", "other-event-public-id", relationdomain.RoleStaff)
+	ownRole := relationdomain.NewEventRole(event.ID(), event.PublicID(), relationdomain.RoleStaff)
+
+	tests := []struct {
+		name        string
+		permissions *permissionStub
+		wantErr     error
+	}{
+		{name: "staff with the event role", permissions: &permissionStub{staff: true, eventRoles: []relationdomain.EventRole{otherRole, ownRole}}},
+		{name: "staff without the event role", permissions: &permissionStub{staff: true, eventRoles: []relationdomain.EventRole{otherRole}}, wantErr: application.ErrPermissionDenied},
+		{name: "owner without the event role", permissions: &permissionStub{}},
+		{name: "not a member", permissions: &permissionStub{notMember: true}, wantErr: application.ErrPermissionDenied},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			repo := NewMockTenantRepository(ctrl)
+			repo.EXPECT().FindEventByPublicID(gomock.Any(), event.PublicID()).Return(event, nil)
+
+			if tt.wantErr == nil {
+				repo.EXPECT().UpdateEvent(gomock.Any(), gomock.Any()).Return(nil)
+			}
+
+			service := application.NewTenantService(repo, passthroughTransactor{}, &membershipRecorder{}, tt.permissions)
+
+			_, err := service.TransitionEventStatus(withTenant(context.Background(), event.TenantPublicID()), application.TransitionEventStatusInput{
+				EventPublicID: event.PublicID(),
+				To:            domain.EventStatusOpen,
+			})
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("TransitionEventStatus() error = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}

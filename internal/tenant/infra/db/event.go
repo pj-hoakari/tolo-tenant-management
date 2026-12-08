@@ -92,8 +92,9 @@ func (r *PostgresTenantRepository) ListEventsByTenantID(ctx context.Context, ten
 	var rows []eventRow
 	if err := sqlx.SelectContext(ctx, r.executor(ctx), &rows, `
 		SELECT id, public_id, tenant_id, tenant_public_id, name, status
-		FROM events WHERE tenant_id = $1 AND ($2 OR status <> $3) ORDER BY id LIMIT $4`,
-		tenantID, filter.IncludeArchived, domain.EventStatusArchived.String(), limit); err != nil {
+		FROM events WHERE tenant_id = $1 AND ($2 OR status <> $3) AND ($5::uuid[] IS NULL OR id = ANY($5::uuid[]))
+		ORDER BY id LIMIT $4`,
+		tenantID, filter.IncludeArchived, domain.EventStatusArchived.String(), limit, filter.EventIDs); err != nil {
 		return nil, err
 	}
 

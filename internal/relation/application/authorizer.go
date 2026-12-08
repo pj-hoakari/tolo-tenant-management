@@ -63,6 +63,24 @@ func (a *Authorizer) CurrentRole(ctx context.Context, tenantID string) (domain.R
 	return role, true, nil
 }
 
+func (a *Authorizer) CurrentMembership(ctx context.Context, tenantID string) (domain.Membership, bool, error) {
+	subject, ok := tenantctx.SubjectFromContext(ctx)
+	if !ok {
+		return domain.Membership{}, false, tenantctx.ErrSubjectMissing
+	}
+
+	membership, err := a.memberships.FindMembership(ctx, tenantID, subject)
+	if errors.Is(err, repository.ErrMembershipNotFound) {
+		return domain.Membership{}, false, nil
+	}
+
+	if err != nil {
+		return domain.Membership{}, false, err
+	}
+
+	return membership, true, nil
+}
+
 // Require reports ErrPermissionDenied unless the authenticated subject's
 // current role in the tenant can issue the scope.
 func (a *Authorizer) Require(ctx context.Context, tenantID, scope string) error {
