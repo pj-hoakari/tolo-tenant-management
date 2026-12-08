@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	connectrpc "connectrpc.com/connect/v2"
 	"github.com/golang-jwt/jwt/v5"
@@ -70,6 +71,10 @@ func (s permissionStub) Allowed(context.Context, string, string) (bool, error) {
 
 func (s permissionStub) CurrentRole(context.Context, string) (relationdomain.Role, bool, error) {
 	return relationdomain.RoleOwner, true, s.err
+}
+
+func (s permissionStub) CurrentMembership(_ context.Context, tenantID string) (relationdomain.Membership, bool, error) {
+	return relationdomain.NewMembership("user-id", tenantID, "tenant-public-id", relationdomain.RoleOwner, relationdomain.DisplayName{}, time.Time{}, nil), true, s.err
 }
 
 func TestEventStatusConversions(t *testing.T) {

@@ -39,6 +39,7 @@ const MaxListEvents = 1000
 type ListEventsFilter struct {
 	IncludeArchived bool
 	Limit           int
+	EventIDs        []string
 }
 
 // TenantRepository persists tenants and their events.

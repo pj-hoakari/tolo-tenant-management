@@ -190,6 +190,8 @@ func TestPostgresTenantRepositoryEvents(t *testing.T) {
 		{name: "limit", filter: repositorypkg.ListEventsFilter{Limit: 1}, want: []domain.Event{draftEvent}},
 		{name: "limit within an archived listing", filter: repositorypkg.ListEventsFilter{IncludeArchived: true, Limit: 2}, want: []domain.Event{draftEvent, archivedEvent}},
 		{name: "non-positive limit falls back to the cap", filter: repositorypkg.ListEventsFilter{Limit: -1}, want: []domain.Event{draftEvent, openEvent}},
+		{name: "event IDs", filter: repositorypkg.ListEventsFilter{IncludeArchived: true, EventIDs: []string{openEvent.ID(), archivedEvent.ID()}}, want: []domain.Event{archivedEvent, openEvent}},
+		{name: "event IDs keep the archived filter", filter: repositorypkg.ListEventsFilter{EventIDs: []string{archivedEvent.ID()}}, want: []domain.Event{}},
 	}
 
 	for _, tt := range listTests {

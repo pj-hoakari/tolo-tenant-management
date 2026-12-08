@@ -30,4 +30,5 @@ type CurrentPermissionChecker interface {
 	// can issue the scope.
 	Allowed(ctx context.Context, tenantID, scope string) (bool, error)
 	CurrentRole(ctx context.Context, tenantID string) (relationdomain.Role, bool, error)
+	CurrentMembership(ctx context.Context, tenantID string) (relationdomain.Membership, bool, error)
 }
