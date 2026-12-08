@@ -68,6 +68,7 @@
 - relation model 制約：1ユーザーは複数テナントに所属しうる／event∈tenant／event-role⇒tenant-role／tenant-role と event-role は独立
 - Token Exchange は tenant→event の一方向のみ
 - event_access は対象イベントのイベントロールを持つユーザーにだけ発行する。イベントを作ったユーザーは作成と同時にイベントロールを持つ
+- スタッフが一覧で見られ、状態を変えられるイベントは、イベントロールを持つイベントに限る。オーナーはテナント配下のすべてのイベントを一覧で見て、状態を変えられる
 - 通常の認可では、発行する scope は client scope 上限とロール由来 scope の積を超えない
 - `events.stream` はロール→scope の対応に含めない。ESP カメラの client と承認済みのデバイス認可にだけ、承認者のイベントロールとカメラ client の上限で発行する
 - デバイス認可の主体は、承認したスタッフとする。カメラは IdP の主体にならない

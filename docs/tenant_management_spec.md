@@ -20,9 +20,9 @@ package: `tolo.tenant.v1`（テナント）、`tolo.relation.v1`（関係参照�
 | ChangeTenantContract | テナントの契約プランを変更する | 管理 UI | `tenant_access` + tenant.write | TenantContractChanged |
 | ArchiveTenant | テナントを論理削除（アーカイブ）する。識別子と配下データは保持 | 管理 UI | `tenant_access` + tenant.write | TenantArchived |
 | CreateEvent | テナント配下にイベント（催事／設置）を新設し、作成者にイベントロールを付ける | 管理 UI | `tenant_access` + events.manage | EventCreated／EventRoleGranted |
-| TransitionEventStatus | イベント状態を遷移させる（許容遷移は補足の遷移表） | 管理 UI | `tenant_access` + events.manage | EventOpened／EventLocked／EventClosed／EventUnlocked／EventReopened／EventArchived／EventUnarchived |
+| TransitionEventStatus | イベント状態を遷移させる（許容遷移は補足の遷移表）。呼び出せるのはテナントのオーナーと、対象のイベントのイベントロールを持つユーザーに限る | 管理 UI | `tenant_access` + events.manage | EventOpened／EventLocked／EventClosed／EventUnlocked／EventReopened／EventArchived／EventUnarchived |
 | GetEvent | イベントの存在と所属テナントを参照する。存在しない ID へのグラフ作成を防ぐ参照整合の要（関係参照の存在確認はサービス内部で行い RPC を経ない） | グラフ編集 | サービス間（token_use=service。テナント文脈必須） | （参照のみ） |
-| ListEvents | テナント配下のイベントを一覧する | 管理 UI、スタッフアプリ | `tenant_access` + events.read | （参照のみ） |
+| ListEvents | テナント配下のイベントを一覧する。オーナーにはすべてのイベントを、スタッフにはイベントロールを持つイベントだけを返す | 管理 UI、スタッフアプリ | `tenant_access` + events.read | （参照のみ） |
 
 ### 関係参照（RelationAdminService）
 
@@ -320,6 +320,11 @@ message ListMembershipsResponse {
   `draft→archived` は作成した draft イベントを破棄する経路である。復元は `archived→closed` のみで、draft へは戻らない
 - ListEvents はテナント配下のイベントを作成順に返す。返却件数の上限は 1000 件とし、ページングは設けない
   アーカイブ済みイベントは既定で返さず、`include_archived` の指定時のみ含める
+- ListEvents が返すイベントと、TransitionEventStatus が遷移を許すイベントは、呼び出したユーザーの現在のテナントロールとイベントロールで決める（ADR-0141）
+  テナントロールとイベントロールは、内部 JWT の `sub` をもとに同一 DB の現在の所属から引く
+  オーナーにはテナント配下のすべてのイベントを返し、どのイベントの遷移も許す
+  スタッフにはイベントロールを持つイベントだけを返し、そのイベントの遷移だけを許す。イベントロールのないイベントの遷移は `permission_denied` を返す
+  テナントに所属していないユーザーの呼び出しは、どちらの RPC も `permission_denied` を返す
 
 ### オンボーディング
 
@@ -398,6 +403,7 @@ message ListMembershipsResponse {
 - 現在の membership が存在しない場合、または現在のロールから要求 scope を発行できない場合は `permission_denied` を返す
 - Service Gateway の introspection はトークンの active／revoked だけを確認する。現在権限の確認を introspection の結果で代替しない
 - 上記6 RPC以外は現在権限を都度参照せず、既発行 scope の失効反映を外部トークンの TTL に委ねる
+  ListEvents と TransitionEventStatus が現在の所属を引くのは、返すイベントと遷移を許すイベントを決めるためであり、この確認の対象ではない（ADR-0141）
 
 
 ### エラー
@@ -413,7 +419,7 @@ message ListMembershipsResponse {
 | 必須項目の欠落、サブドメイン名または表示名が規則に合わない | `invalid_argument` |
 | 内部 JWT が無効、`token_use` 不一致 | `unauthenticated` |
 | 内部 JWT の検証鍵を解決できない（JWKS の取得失敗、その再試行を控えている間） | `unavailable` |
-| scope 不足、認証テナント以外のイベントの指定 | `permission_denied` |
+| scope 不足、認証テナント以外のイベントの指定、テナントに所属していないユーザーの ListEvents と TransitionEventStatus、イベントロールのないイベントへのスタッフの TransitionEventStatus | `permission_denied` |
 
 - エラーメッセージに内部主キー・テナント名・ユーザー ID を含めない（service_gateway.md のエラー方針）
 - 存在しない識別子と権限のない識別子は区別して返す。公開 ID は 64 ビットのランダムで列挙できないため、存在の推定は許容する
