@@ -38,7 +38,7 @@ package: `tolo.tenant.v1`（テナント）、`tolo.relation.v1`（関係参照�
 | ChangeTenantRole | テナントロールを付与・変更する。オーナーへの昇格は本 RPC だけで行う。最後のオーナーの変更は拒否する | 管理 UI | `tenant_access` + tenant.write | TenantRoleChanged |
 | GrantEventRole | イベントロールを割り当てる（event∈tenant、event-role⇒tenant-role を検証） | 管理 UI | `tenant_access` + tenant.write | EventRoleGranted |
 | RevokeRole | メンバー削除またはロール解除。最後のオーナーのテナント所属の削除は拒否する | 管理 UI | `tenant_access` + tenant.write | RoleRevoked |
-| ListMemberships | 所属の一覧参照（管理画面用） | 管理 UI | `tenant_access` + tenant.read | （参照のみ） |
+| ListMemberships | 所属の一覧参照（管理画面用、スタッフアプリのスタッフ名の表示用） | 管理 UI、スタッフアプリ | `tenant_access` + tenant.read | （参照のみ） |
 
 ## 参考 proto 定義
 
