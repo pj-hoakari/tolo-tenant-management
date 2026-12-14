@@ -259,18 +259,32 @@ func (mr *MockTenantRepositoryMockRecorder) MarkTenantOwned(arg0, arg1 any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MarkTenantOwned", reflect.TypeOf((*MockTenantRepository)(nil).MarkTenantOwned), arg0, arg1)
 }
 
-// UpdateEvent mocks base method.
-func (m *MockTenantRepository) UpdateEvent(arg0 context.Context, arg1 domain.Event) error {
+// UpdateEventDetails mocks base method.
+func (m *MockTenantRepository) UpdateEventDetails(arg0 context.Context, arg1 domain.Event) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateEvent", arg0, arg1)
+	ret := m.ctrl.Call(m, "UpdateEventDetails", arg0, arg1)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// UpdateEvent indicates an expected call of UpdateEvent.
-func (mr *MockTenantRepositoryMockRecorder) UpdateEvent(arg0, arg1 any) *gomock.Call {
+// UpdateEventDetails indicates an expected call of UpdateEventDetails.
+func (mr *MockTenantRepositoryMockRecorder) UpdateEventDetails(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateEvent", reflect.TypeOf((*MockTenantRepository)(nil).UpdateEvent), arg0, arg1)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateEventDetails", reflect.TypeOf((*MockTenantRepository)(nil).UpdateEventDetails), arg0, arg1)
+}
+
+// UpdateEventStatus mocks base method.
+func (m *MockTenantRepository) UpdateEventStatus(arg0 context.Context, arg1 domain.Event) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateEventStatus", arg0, arg1)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateEventStatus indicates an expected call of UpdateEventStatus.
+func (mr *MockTenantRepositoryMockRecorder) UpdateEventStatus(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateEventStatus", reflect.TypeOf((*MockTenantRepository)(nil).UpdateEventStatus), arg0, arg1)
 }
 
 // UpdateTenant mocks base method.

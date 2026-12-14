@@ -44,6 +44,8 @@ const (
 	// TenantServiceTransitionEventStatusProcedure is the procedure name of the TenantService's
 	// TransitionEventStatus RPC.
 	TenantServiceTransitionEventStatusProcedure = "/tolo.tenant.v1.TenantService/TransitionEventStatus"
+	// TenantServiceUpdateEventProcedure is the procedure name of the TenantService's UpdateEvent RPC.
+	TenantServiceUpdateEventProcedure = "/tolo.tenant.v1.TenantService/UpdateEvent"
 	// TenantServiceGetEventProcedure is the procedure name of the TenantService's GetEvent RPC.
 	TenantServiceGetEventProcedure = "/tolo.tenant.v1.TenantService/GetEvent"
 	// TenantServiceListEventsProcedure is the procedure name of the TenantService's ListEvents RPC.
@@ -100,6 +102,13 @@ var (
 			Procedure:  TenantServiceTransitionEventStatusProcedure,
 		}
 	})
+	tenantServiceUpdateEventSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tolo_tenant_v1_tenant_proto.Services().ByName("TenantService").Methods().ByName("UpdateEvent"),
+			Procedure:  TenantServiceUpdateEventProcedure,
+		}
+	})
 	tenantServiceGetEventSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -130,6 +139,7 @@ type TenantServiceClient interface {
 	ArchiveTenant(context.Context, *v1.ArchiveTenantRequest) (*v1.ArchiveTenantResponse, error)
 	CreateEvent(context.Context, *v1.CreateEventRequest) (*v1.CreateEventResponse, error)
 	TransitionEventStatus(context.Context, *v1.TransitionEventStatusRequest) (*v1.TransitionEventStatusResponse, error)
+	UpdateEvent(context.Context, *v1.UpdateEventRequest) (*v1.UpdateEventResponse, error)
 	// GetEvent is the referential-integrity read used by Graph Authoring. It
 	// requires token_use=service with tenant context.
 	GetEvent(context.Context, *v1.GetEventRequest) (*v1.GetEventResponse, error)
@@ -156,6 +166,7 @@ type TenantServiceHandler interface {
 	ArchiveTenant(context.Context, *v1.ArchiveTenantRequest) (*v1.ArchiveTenantResponse, error)
 	CreateEvent(context.Context, *v1.CreateEventRequest) (*v1.CreateEventResponse, error)
 	TransitionEventStatus(context.Context, *v1.TransitionEventStatusRequest) (*v1.TransitionEventStatusResponse, error)
+	UpdateEvent(context.Context, *v1.UpdateEventRequest) (*v1.UpdateEventResponse, error)
 	// GetEvent is the referential-integrity read used by Graph Authoring. It
 	// requires token_use=service with tenant context.
 	GetEvent(context.Context, *v1.GetEventRequest) (*v1.GetEventResponse, error)
@@ -174,6 +185,7 @@ func RegisterTenantServiceHandler(server *connect.Server, svc TenantServiceHandl
 		connect.Method{Spec: tenantServiceArchiveTenantSpec(), Handler: adapter.archiveTenant},
 		connect.Method{Spec: tenantServiceCreateEventSpec(), Handler: adapter.createEvent},
 		connect.Method{Spec: tenantServiceTransitionEventStatusSpec(), Handler: adapter.transitionEventStatus},
+		connect.Method{Spec: tenantServiceUpdateEventSpec(), Handler: adapter.updateEvent},
 		connect.Method{Spec: tenantServiceGetEventSpec(), Handler: adapter.getEvent},
 		connect.Method{Spec: tenantServiceListEventsSpec(), Handler: adapter.listEvents},
 	)
@@ -208,6 +220,10 @@ func (UnimplementedTenantServiceHandler) CreateEvent(context.Context, *v1.Create
 
 func (UnimplementedTenantServiceHandler) TransitionEventStatus(context.Context, *v1.TransitionEventStatusRequest) (*v1.TransitionEventStatusResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.tenant.v1.TenantService.TransitionEventStatus is not implemented")
+}
+
+func (UnimplementedTenantServiceHandler) UpdateEvent(context.Context, *v1.UpdateEventRequest) (*v1.UpdateEventResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.tenant.v1.TenantService.UpdateEvent is not implemented")
 }
 
 func (UnimplementedTenantServiceHandler) GetEvent(context.Context, *v1.GetEventRequest) (*v1.GetEventResponse, error) {
@@ -273,6 +289,14 @@ func (c *tenantServiceClient) CreateEvent(ctx context.Context, req *v1.CreateEve
 func (c *tenantServiceClient) TransitionEventStatus(ctx context.Context, req *v1.TransitionEventStatusRequest) (*v1.TransitionEventStatusResponse, error) {
 	var res v1.TransitionEventStatusResponse
 	if err := c.client.CallUnary(ctx, tenantServiceTransitionEventStatusSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tenantServiceClient) UpdateEvent(ctx context.Context, req *v1.UpdateEventRequest) (*v1.UpdateEventResponse, error) {
+	var res v1.UpdateEventResponse
+	if err := c.client.CallUnary(ctx, tenantServiceUpdateEventSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -374,6 +398,18 @@ func (h tenantServiceHandler) transitionEventStatus(ctx context.Context, _ conne
 		return err
 	}
 	res, err := h.svc.TransitionEventStatus(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tenantServiceHandler) updateEvent(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateEventRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateEvent(ctx, &req)
 	if err != nil {
 		return err
 	}

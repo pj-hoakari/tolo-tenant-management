@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 )
 
 func TestNewEvent(t *testing.T) {
@@ -137,6 +138,37 @@ func TestEventTransitionToRejectsUnknownStatus(t *testing.T) {
 
 			if got := event.Status(); got != tt.from {
 				t.Errorf("original event status = %q, want %q", got, tt.from)
+			}
+		})
+	}
+}
+
+func TestEventReviseSchedule(t *testing.T) {
+	t.Parallel()
+
+	event := NewEvent("event-id", "event-public-id", "tenant-id", "tenant-public-id", "Festival", EventStatusDraft)
+	at := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name     string
+		startsAt time.Time
+		endsAt   time.Time
+		wantErr  error
+	}{
+		{name: "unscheduled"},
+		{name: "start only", startsAt: at},
+		{name: "end only", endsAt: at},
+		{name: "instant", startsAt: at, endsAt: at},
+		{name: "span", startsAt: at, endsAt: at.Add(time.Hour)},
+		{name: "end before start", startsAt: at, endsAt: at.Add(-time.Microsecond), wantErr: ErrEventEndsBeforeStart},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if _, err := event.Revise("Festival", "", tt.startsAt, tt.endsAt); !errors.Is(err, tt.wantErr) {
+				t.Errorf("Revise() error = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}

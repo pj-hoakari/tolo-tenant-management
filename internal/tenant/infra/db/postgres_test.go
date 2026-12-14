@@ -212,8 +212,8 @@ func TestPostgresTenantRepositoryEvents(t *testing.T) {
 		t.Fatalf("TransitionTo() error = %v", err)
 	}
 
-	if err := repository.UpdateEvent(ctx, updated); err != nil {
-		t.Fatalf("UpdateEvent() error = %v", err)
+	if err := repository.UpdateEventStatus(ctx, updated); err != nil {
+		t.Fatalf("UpdateEventStatus() error = %v", err)
 	}
 
 	got, err = repository.FindEventByPublicID(ctx, updated.PublicID())
@@ -261,7 +261,7 @@ func TestPostgresTenantRepositoryEventErrors(t *testing.T) {
 	}
 
 	missingEvent := newEvent("00000000-0000-0000-0000-000000000099", "event-099", activeTenant, "Missing festival", domain.EventStatusDraft)
-	if err := repository.UpdateEvent(ctx, missingEvent); !errors.Is(err, repositorypkg.ErrEventNotFound) {
+	if err := repository.UpdateEventStatus(ctx, missingEvent); !errors.Is(err, repositorypkg.ErrEventNotFound) {
 		t.Errorf("missing event update error = %v, want %v", err, repositorypkg.ErrEventNotFound)
 	}
 
@@ -270,7 +270,7 @@ func TestPostgresTenantRepositoryEventErrors(t *testing.T) {
 		t.Fatalf("insert archived event fixture: %v", err)
 	}
 
-	if err := repository.UpdateEvent(ctx, archivedEvent); !errors.Is(err, repositorypkg.ErrTenantArchived) {
+	if err := repository.UpdateEventStatus(ctx, archivedEvent); !errors.Is(err, repositorypkg.ErrTenantArchived) {
 		t.Errorf("archived tenant update error = %v, want %v", err, repositorypkg.ErrTenantArchived)
 	}
 
@@ -359,6 +359,71 @@ func TestPostgresTenantRepositoryRejectsForeignTenantOnReconstitution(t *testing
 	// left unrestricted.
 	if _, err := repository.FindTenantByID(ctx, tenantB.ID()); err != nil {
 		t.Errorf("FindTenantByID(no tenant context) error = %v, want nil", err)
+	}
+}
+
+func TestPostgresTenantRepositoryEventDetails(t *testing.T) {
+	repository := newTestRepository(t)
+	ctx := context.Background()
+	tenant := newTenant(t, "00000000-0000-0000-0000-000000000001", "tenant-001", "Acme", false)
+
+	if err := repository.CreateTenant(ctx, tenant); err != nil {
+		t.Fatalf("CreateTenant() error = %v", err)
+	}
+
+	startsAt := time.Date(2026, 12, 20, 10, 0, 0, 123456789, time.FixedZone("JST", 9*60*60))
+
+	event, err := newEvent("00000000-0000-0000-0000-000000000011", "event-001", tenant, "Festival", domain.EventStatusDraft).
+		Revise("Festival", "Hall A", startsAt, startsAt.Add(8*time.Hour))
+	if err != nil {
+		t.Fatalf("Revise() error = %v", err)
+	}
+
+	if err := repository.CreateEvent(ctx, event); err != nil {
+		t.Fatalf("CreateEvent() error = %v", err)
+	}
+
+	if got, err := repository.FindEventByPublicID(ctx, event.PublicID()); err != nil || got != event {
+		t.Fatalf("FindEventByPublicID() = %#v, %v, want %#v", got, err, event)
+	}
+
+	cleared, err := event.Revise("Renamed", "", time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatalf("Revise() error = %v", err)
+	}
+
+	if err := repository.UpdateEventDetails(ctx, cleared); err != nil {
+		t.Fatalf("UpdateEventDetails() error = %v", err)
+	}
+
+	opened, err := event.TransitionTo(domain.EventStatusOpen)
+	if err != nil {
+		t.Fatalf("TransitionTo() error = %v", err)
+	}
+
+	if err := repository.UpdateEventStatus(ctx, opened); err != nil {
+		t.Fatalf("UpdateEventStatus() error = %v", err)
+	}
+
+	want, err := cleared.TransitionTo(domain.EventStatusOpen)
+	if err != nil {
+		t.Fatalf("TransitionTo() error = %v", err)
+	}
+
+	if got, err := repository.FindEventByPublicID(ctx, event.PublicID()); err != nil || got != want {
+		t.Fatalf("FindEventByPublicID() after updates = %#v, %v, want %#v", got, err, want)
+	}
+
+	if _, err := testDB.ExecContext(ctx, `UPDATE events SET status = $2 WHERE id = $1`, event.ID(), domain.EventStatusArchived.String()); err != nil {
+		t.Fatalf("archive event fixture: %v", err)
+	}
+
+	if err := repository.UpdateEventDetails(ctx, event); !errors.Is(err, repositorypkg.ErrEventArchived) {
+		t.Errorf("UpdateEventDetails(archived event) error = %v, want %v", err, repositorypkg.ErrEventArchived)
+	}
+
+	if _, err := testDB.ExecContext(ctx, `UPDATE events SET starts_at = $2, ends_at = $3 WHERE id = $1`, event.ID(), startsAt, startsAt.Add(-time.Hour)); err == nil {
+		t.Error("storing an end before the start succeeded, want a check violation")
 	}
 }
 

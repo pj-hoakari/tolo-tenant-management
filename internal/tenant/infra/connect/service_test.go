@@ -384,7 +384,7 @@ func newReadService(t *testing.T) (*Service, domain.Tenant, []domain.Event) {
 	repo.EXPECT().FindEventByPublicID(gomock.Any(), events[0].PublicID()).Return(events[0], nil).AnyTimes()
 	repo.EXPECT().FindTenantByPublicID(gomock.Any(), tenant.PublicID()).Return(tenant, nil).AnyTimes()
 	repo.EXPECT().ListEventsByTenantID(gomock.Any(), tenant.ID(), gomock.Any()).Return(events, nil).AnyTimes()
-	repo.EXPECT().UpdateEvent(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	repo.EXPECT().UpdateEventStatus(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 	return NewService(application.NewTenantService(repo, passthroughTransactor{}, &membershipRecorder{}, permissionStub{allowed: true})), tenant, events
 }

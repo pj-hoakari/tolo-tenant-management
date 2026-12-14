@@ -61,6 +61,17 @@ type TenantRegistration struct {
 type CreateEventInput struct {
 	TenantPublicID string
 	Name           string
+	VenueName      string
+	StartsAt       time.Time
+	EndsAt         time.Time
+}
+
+type UpdateEventInput struct {
+	EventPublicID string
+	Name          string
+	VenueName     string
+	StartsAt      time.Time
+	EndsAt        time.Time
 }
 
 // TransitionEventStatusInput contains the requested event status change.
@@ -126,6 +137,10 @@ type TransitionEventStatusUseCase interface {
 	TransitionEventStatus(context.Context, TransitionEventStatusInput) (domain.Event, error)
 }
 
+type UpdateEventUseCase interface {
+	UpdateEvent(context.Context, UpdateEventInput) (domain.Event, error)
+}
+
 // GetEventUseCase retrieves one event by its public ID.
 type GetEventUseCase interface {
 	GetEvent(context.Context, string) (domain.Event, error)
@@ -147,6 +162,7 @@ type TenantUseCases interface {
 	ArchiveTenantUseCase
 	CreateEventUseCase
 	TransitionEventStatusUseCase
+	UpdateEventUseCase
 	GetEventUseCase
 	ListEventsUseCase
 }
@@ -445,7 +461,11 @@ func (s *TenantService) CreateEvent(ctx context.Context, input CreateEventInput)
 		return domain.Event{}, err
 	}
 
-	event := domain.NewEvent(eventID, publicID, tenant.ID(), tenant.PublicID(), input.Name, domain.EventStatusDraft)
+	event, err := domain.NewEvent(eventID, publicID, tenant.ID(), tenant.PublicID(), "", domain.EventStatusDraft).
+		Revise(input.Name, input.VenueName, input.StartsAt, input.EndsAt)
+	if err != nil {
+		return domain.Event{}, err
+	}
 
 	err = s.transactor.WithinTransaction(ctx, func(ctx context.Context) error {
 		role, member, err := s.permissions.CurrentRole(ctx, tenant.ID())
@@ -495,7 +515,41 @@ func (s *TenantService) TransitionEventStatus(ctx context.Context, input Transit
 		return domain.Event{}, err
 	}
 
-	if err := s.tenantRepository.UpdateEvent(ctx, updatedEvent); err != nil {
+	if err := s.tenantRepository.UpdateEventStatus(ctx, updatedEvent); err != nil {
+		return domain.Event{}, err
+	}
+
+	return updatedEvent, nil
+}
+
+func (s *TenantService) UpdateEvent(ctx context.Context, input UpdateEventInput) (domain.Event, error) {
+	if input.EventPublicID == "" {
+		return domain.Event{}, ErrEventIDRequired
+	}
+
+	if input.Name == "" {
+		return domain.Event{}, ErrEventNameRequired
+	}
+
+	event, err := s.resolveEvent(ctx, input.EventPublicID)
+	if err != nil {
+		return domain.Event{}, err
+	}
+
+	if err := s.requireEventAccess(ctx, event); err != nil {
+		return domain.Event{}, err
+	}
+
+	if event.Status() == domain.EventStatusArchived {
+		return domain.Event{}, repository.ErrEventArchived
+	}
+
+	updatedEvent, err := event.Revise(input.Name, input.VenueName, input.StartsAt, input.EndsAt)
+	if err != nil {
+		return domain.Event{}, err
+	}
+
+	if err := s.tenantRepository.UpdateEventDetails(ctx, updatedEvent); err != nil {
 		return domain.Event{}, err
 	}
 
