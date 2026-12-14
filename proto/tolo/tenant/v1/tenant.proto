@@ -58,6 +58,13 @@ service TenantService {
       token_uses: "tenant_access"
     };
   }
+  rpc UpdateEvent(UpdateEventRequest) returns (UpdateEventResponse) {
+    option (authz.v1.auth_policy) = {
+      level: AUTH_LEVEL_AUTHENTICATED
+      required_scopes: "events.manage"
+      token_uses: "tenant_access"
+    };
+  }
   // GetEvent is the referential-integrity read used by Graph Authoring. It
   // requires token_use=service with tenant context.
   rpc GetEvent(GetEventRequest) returns (GetEventResponse) {
@@ -96,6 +103,9 @@ message Event {
   string tenant_id = 2;  // public ID of the owning tenant
   string name = 3;
   EventStatus status = 5;
+  string venue_name = 6;
+  google.protobuf.Timestamp starts_at = 7;
+  google.protobuf.Timestamp ends_at = 8;
 
   reserved 4;
   reserved "type";
@@ -143,6 +153,9 @@ message ArchiveTenantResponse { Tenant tenant = 1; }
 message CreateEventRequest {
   string tenant_id = 1;
   string name = 2;
+  string venue_name = 4;
+  google.protobuf.Timestamp starts_at = 5;
+  google.protobuf.Timestamp ends_at = 6;
 
   reserved 3;
   reserved "type";
@@ -154,6 +167,15 @@ message TransitionEventStatusRequest {
   EventStatus to = 2;  // the server validates the transition table
 }
 message TransitionEventStatusResponse { Event event = 1; }
+
+message UpdateEventRequest {
+  string event_id = 1;
+  string name = 2;
+  string venue_name = 3;
+  google.protobuf.Timestamp starts_at = 4;
+  google.protobuf.Timestamp ends_at = 5;
+}
+message UpdateEventResponse { Event event = 1; }
 
 message GetEventRequest { string event_id = 1; }
 message GetEventResponse { Event event = 1; }

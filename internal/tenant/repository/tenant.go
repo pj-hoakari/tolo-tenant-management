@@ -77,5 +77,6 @@ type TenantRepository interface {
 	// ListEventsByTenantID lists a tenant's events in creation order,
 	// narrowed by filter.
 	ListEventsByTenantID(ctx context.Context, tenantID string, filter ListEventsFilter) ([]domain.Event, error)
-	UpdateEvent(context.Context, domain.Event) error
+	UpdateEventStatus(context.Context, domain.Event) error
+	UpdateEventDetails(context.Context, domain.Event) error
 }

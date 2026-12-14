@@ -296,7 +296,7 @@ func TestTransitionEventStatus(t *testing.T) {
 
 	var updatedEventFromRepository domain.Event
 
-	repo.EXPECT().UpdateEvent(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, updatedEvent domain.Event) error {
+	repo.EXPECT().UpdateEventStatus(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, updatedEvent domain.Event) error {
 		updatedEventFromRepository = updatedEvent
 
 		return nil
@@ -516,7 +516,7 @@ func TestTransitionEventStatusRequiresOwnerOrEventRole(t *testing.T) {
 			repo.EXPECT().FindEventByPublicID(gomock.Any(), event.PublicID()).Return(event, nil)
 
 			if tt.wantErr == nil {
-				repo.EXPECT().UpdateEvent(gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().UpdateEventStatus(gomock.Any(), gomock.Any()).Return(nil)
 			}
 
 			service := application.NewTenantService(repo, passthroughTransactor{}, &membershipRecorder{}, tt.permissions)
@@ -530,6 +530,159 @@ func TestTransitionEventStatusRequiresOwnerOrEventRole(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUpdateEvent(t *testing.T) {
+	t.Parallel()
+
+	startsAt := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	endsAt := time.Date(2026, 12, 20, 18, 0, 0, 0, time.UTC)
+
+	described, err := domain.NewEvent("event-id", "event-public-id", "tenant-id", "tenant-public-id", "Festival", domain.EventStatusOpen).
+		Revise("Festival", "Hall A", startsAt, endsAt)
+	if err != nil {
+		t.Fatalf("Revise() error = %v", err)
+	}
+
+	tests := []struct {
+		name  string
+		input application.UpdateEventInput
+	}{
+		{name: "replaces every detail", input: application.UpdateEventInput{EventPublicID: described.PublicID(), Name: "Winter Festival", VenueName: "Hall B", StartsAt: startsAt.Add(time.Hour), EndsAt: endsAt.Add(time.Hour)}},
+		{name: "clears omitted details", input: application.UpdateEventInput{EventPublicID: described.PublicID(), Name: "Winter Festival"}},
+		{name: "keeps an open-ended schedule", input: application.UpdateEventInput{EventPublicID: described.PublicID(), Name: "Festival", StartsAt: startsAt}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			repo := NewMockTenantRepository(ctrl)
+			repo.EXPECT().FindEventByPublicID(gomock.Any(), described.PublicID()).Return(described, nil)
+
+			var stored domain.Event
+
+			repo.EXPECT().UpdateEventDetails(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, event domain.Event) error {
+				stored = event
+
+				return nil
+			})
+
+			updated, err := newService(repo).UpdateEvent(withTenant(context.Background(), described.TenantPublicID()), tt.input)
+			if err != nil {
+				t.Fatalf("UpdateEvent() error = %v", err)
+			}
+
+			if updated.Name() != tt.input.Name || updated.VenueName() != tt.input.VenueName || !updated.StartsAt().Equal(tt.input.StartsAt) || !updated.EndsAt().Equal(tt.input.EndsAt) {
+				t.Errorf("updated details = (%q, %q, %v, %v), want (%q, %q, %v, %v)", updated.Name(), updated.VenueName(), updated.StartsAt(), updated.EndsAt(), tt.input.Name, tt.input.VenueName, tt.input.StartsAt, tt.input.EndsAt)
+			}
+
+			if updated.Status() != described.Status() {
+				t.Errorf("status = %v, want unchanged %v", updated.Status(), described.Status())
+			}
+
+			if stored != updated {
+				t.Errorf("stored event = %#v, want %#v", stored, updated)
+			}
+		})
+	}
+}
+
+func TestUpdateEventRejects(t *testing.T) {
+	t.Parallel()
+
+	event := domain.NewEvent("event-id", "event-public-id", "tenant-id", "tenant-public-id", "Festival", domain.EventStatusDraft)
+	archived := domain.NewEvent("event-id", "event-public-id", "tenant-id", "tenant-public-id", "Festival", domain.EventStatusArchived)
+	otherRole := relationdomain.NewEventRole("other-event-id", "other-event-public-id", relationdomain.RoleStaff)
+	ownRole := relationdomain.NewEventRole(event.ID(), event.PublicID(), relationdomain.RoleStaff)
+	startsAt := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name        string
+		stored      domain.Event
+		permissions *permissionStub
+		input       application.UpdateEventInput
+		wantErr     error
+	}{
+		{name: "missing event ID", input: application.UpdateEventInput{Name: "Festival"}, wantErr: application.ErrEventIDRequired},
+		{name: "missing name", input: application.UpdateEventInput{EventPublicID: event.PublicID()}, wantErr: application.ErrEventNameRequired},
+		{name: "staff without the event role", stored: event, permissions: &permissionStub{staff: true, eventRoles: []relationdomain.EventRole{otherRole}}, input: application.UpdateEventInput{EventPublicID: event.PublicID(), Name: "Festival"}, wantErr: application.ErrPermissionDenied},
+		{name: "not a member", stored: event, permissions: &permissionStub{notMember: true}, input: application.UpdateEventInput{EventPublicID: event.PublicID(), Name: "Festival"}, wantErr: application.ErrPermissionDenied},
+		{name: "archived event", stored: archived, permissions: &permissionStub{staff: true, eventRoles: []relationdomain.EventRole{ownRole}}, input: application.UpdateEventInput{EventPublicID: event.PublicID(), Name: "Festival"}, wantErr: repository.ErrEventArchived},
+		{name: "ends before it starts", stored: event, permissions: &permissionStub{}, input: application.UpdateEventInput{EventPublicID: event.PublicID(), Name: "Festival", StartsAt: startsAt, EndsAt: startsAt.Add(-time.Minute)}, wantErr: domain.ErrEventEndsBeforeStart},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			repo := NewMockTenantRepository(ctrl)
+
+			if tt.permissions != nil {
+				repo.EXPECT().FindEventByPublicID(gomock.Any(), event.PublicID()).Return(tt.stored, nil)
+			}
+
+			permissions := tt.permissions
+			if permissions == nil {
+				permissions = &permissionStub{}
+			}
+
+			service := application.NewTenantService(repo, passthroughTransactor{}, &membershipRecorder{}, permissions)
+
+			_, err := service.UpdateEvent(withTenant(context.Background(), event.TenantPublicID()), tt.input)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("UpdateEvent() error = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestCreateEventStoresDetails(t *testing.T) {
+	t.Parallel()
+
+	tenant := domain.NewTenant("tenant-id", "tenant-public-id", "Acme", "standard", domain.TenantOwnershipStateOwned, domain.Subdomain{}, false)
+	startsAt := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	ctx := withTenantSubject(context.Background(), tenant.PublicID(), "user-1")
+
+	t.Run("stores the venue and the schedule", func(t *testing.T) {
+		t.Parallel()
+
+		ctrl := gomock.NewController(t)
+		repo := NewMockTenantRepository(ctrl)
+		repo.EXPECT().FindTenantByPublicID(gomock.Any(), tenant.PublicID()).Return(tenant, nil)
+
+		var stored domain.Event
+
+		repo.EXPECT().CreateEvent(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, event domain.Event) error {
+			stored = event
+
+			return nil
+		})
+
+		_, err := newService(repo).CreateEvent(ctx, application.CreateEventInput{TenantPublicID: tenant.PublicID(), Name: "Festival", VenueName: "Hall A", StartsAt: startsAt, EndsAt: startsAt.Add(8 * time.Hour)})
+		if err != nil {
+			t.Fatalf("CreateEvent() error = %v", err)
+		}
+
+		if stored.VenueName() != "Hall A" || !stored.StartsAt().Equal(startsAt) || !stored.EndsAt().Equal(startsAt.Add(8*time.Hour)) {
+			t.Errorf("stored details = (%q, %v, %v), want (Hall A, %v, %v)", stored.VenueName(), stored.StartsAt(), stored.EndsAt(), startsAt, startsAt.Add(8*time.Hour))
+		}
+	})
+
+	t.Run("rejects an end before the start", func(t *testing.T) {
+		t.Parallel()
+
+		ctrl := gomock.NewController(t)
+		repo := NewMockTenantRepository(ctrl)
+		repo.EXPECT().FindTenantByPublicID(gomock.Any(), tenant.PublicID()).Return(tenant, nil)
+
+		_, err := newService(repo).CreateEvent(ctx, application.CreateEventInput{TenantPublicID: tenant.PublicID(), Name: "Festival", StartsAt: startsAt, EndsAt: startsAt.Add(-time.Hour)})
+		if !errors.Is(err, domain.ErrEventEndsBeforeStart) {
+			t.Fatalf("CreateEvent() error = %v, want %v", err, domain.ErrEventEndsBeforeStart)
+		}
+	})
 }
 
 func TestListEventsCapMatchesTheSpec(t *testing.T) {

@@ -3,8 +3,10 @@ package connect
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	connectrpc "connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -21,6 +23,8 @@ import (
 	"github.com/pj-hoakari/tolo-tenant-management/internal/tenantctx"
 )
 
+var errInvalidTimestamp = errors.New("invalid timestamp")
+
 var clientErrors = infraconnect.ClientErrors{
 	{Target: application.ErrTenantNameRequired, Code: connectrpc.CodeInvalidArgument, Message: "name is required"},
 	{Target: application.ErrTenantContractPlanRequired, Code: connectrpc.CodeInvalidArgument, Message: "contract_plan is required"},
@@ -29,6 +33,8 @@ var clientErrors = infraconnect.ClientErrors{
 	{Target: application.ErrEventNameRequired, Code: connectrpc.CodeInvalidArgument, Message: "name is required"},
 	{Target: application.ErrEventIDRequired, Code: connectrpc.CodeInvalidArgument, Message: "event_id is required"},
 	{Target: application.ErrEventStatusRequired, Code: connectrpc.CodeInvalidArgument, Message: "to is required"},
+	{Target: errInvalidTimestamp, Code: connectrpc.CodeInvalidArgument, Message: "starts_at or ends_at is not a valid timestamp"},
+	{Target: domain.ErrEventEndsBeforeStart, Code: connectrpc.CodeInvalidArgument, Message: "ends_at is before starts_at"},
 	{Target: application.ErrSubdomainRequired, Code: connectrpc.CodeInvalidArgument, Message: "subdomain is required"},
 	{Target: domain.ErrInvalidSubdomain, Code: connectrpc.CodeInvalidArgument, Message: "subdomain is invalid"},
 	{Target: relationdomain.ErrDisplayNameRequired, Code: connectrpc.CodeInvalidArgument, Message: "display_name is required"},
@@ -40,6 +46,7 @@ var clientErrors = infraconnect.ClientErrors{
 	{Target: repository.ErrEventNotFound, Code: connectrpc.CodeNotFound, Message: "event not found"},
 	{Target: application.ErrTenantPendingOwner, Code: connectrpc.CodeFailedPrecondition, Message: "tenant is pending an owner"},
 	{Target: repository.ErrTenantArchived, Code: connectrpc.CodeFailedPrecondition, Message: "tenant is archived"},
+	{Target: repository.ErrEventArchived, Code: connectrpc.CodeFailedPrecondition, Message: "event is archived"},
 	{Target: domain.ErrTenantAlreadyArchived, Code: connectrpc.CodeFailedPrecondition, Message: "tenant is already archived"},
 	{Target: domain.ErrInvalidEventStatusTransition, Code: connectrpc.CodeFailedPrecondition, Message: "event status transition is not allowed"},
 	{Target: application.ErrCreatorNotMember, Code: connectrpc.CodeFailedPrecondition, Message: "caller does not belong to the tenant"},
@@ -145,15 +152,77 @@ func (s *Service) ArchiveTenant(ctx context.Context, req *tenantv1.ArchiveTenant
 }
 
 func (s *Service) CreateEvent(ctx context.Context, req *tenantv1.CreateEventRequest) (*tenantv1.CreateEventResponse, error) {
+	startsAt, endsAt, err := scheduleFromProto(req.GetStartsAt(), req.GetEndsAt())
+	if err != nil {
+		return nil, clientErrors.For(ctx, err)
+	}
+
 	event, err := s.tenantService.CreateEvent(ctx, application.CreateEventInput{
 		TenantPublicID: req.GetTenantId(),
 		Name:           req.GetName(),
+		VenueName:      req.GetVenueName(),
+		StartsAt:       startsAt,
+		EndsAt:         endsAt,
 	})
 	if err != nil {
 		return nil, clientErrors.For(ctx, err)
 	}
 
 	return &tenantv1.CreateEventResponse{Event: eventProto(event)}, nil
+}
+
+func (s *Service) UpdateEvent(ctx context.Context, req *tenantv1.UpdateEventRequest) (*tenantv1.UpdateEventResponse, error) {
+	startsAt, endsAt, err := scheduleFromProto(req.GetStartsAt(), req.GetEndsAt())
+	if err != nil {
+		return nil, clientErrors.For(ctx, err)
+	}
+
+	event, err := s.tenantService.UpdateEvent(ctx, application.UpdateEventInput{
+		EventPublicID: req.GetEventId(),
+		Name:          req.GetName(),
+		VenueName:     req.GetVenueName(),
+		StartsAt:      startsAt,
+		EndsAt:        endsAt,
+	})
+	if err != nil {
+		return nil, clientErrors.For(ctx, err)
+	}
+
+	return &tenantv1.UpdateEventResponse{Event: eventProto(event)}, nil
+}
+
+func scheduleFromProto(startsAt, endsAt *timestamppb.Timestamp) (time.Time, time.Time, error) {
+	starts, err := timeFromProto(startsAt)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+
+	ends, err := timeFromProto(endsAt)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+
+	return starts, ends, nil
+}
+
+func timeFromProto(timestamp *timestamppb.Timestamp) (time.Time, error) {
+	if timestamp == nil {
+		return time.Time{}, nil
+	}
+
+	if err := timestamp.CheckValid(); err != nil {
+		return time.Time{}, errInvalidTimestamp
+	}
+
+	return timestamp.AsTime(), nil
+}
+
+func timeProto(t time.Time) *timestamppb.Timestamp {
+	if t.IsZero() {
+		return nil
+	}
+
+	return timestamppb.New(t)
 }
 
 func eventStatusProto(eventStatus domain.EventStatus) tenantv1.EventStatus {
@@ -234,10 +303,13 @@ func tenantOwnershipStateProto(state domain.TenantOwnershipState) tenantv1.Tenan
 // exposed; the internal primary keys never leave the service.
 func eventProto(event domain.Event) *tenantv1.Event {
 	return &tenantv1.Event{
-		EventId:  event.PublicID(),
-		TenantId: event.TenantPublicID(),
-		Name:     event.Name(),
-		Status:   eventStatusProto(event.Status()),
+		EventId:   event.PublicID(),
+		TenantId:  event.TenantPublicID(),
+		Name:      event.Name(),
+		Status:    eventStatusProto(event.Status()),
+		VenueName: event.VenueName(),
+		StartsAt:  timeProto(event.StartsAt()),
+		EndsAt:    timeProto(event.EndsAt()),
 	}
 }
 

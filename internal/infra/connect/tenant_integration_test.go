@@ -11,6 +11,7 @@ import (
 	"time"
 
 	connectrpc "connectrpc.com/connect/v2"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	relationv1 "github.com/pj-hoakari/tolo-tenant-management/gen/tolo/relation/v1"
 	tenantv1 "github.com/pj-hoakari/tolo-tenant-management/gen/tolo/tenant/v1"
@@ -606,6 +607,199 @@ func TestListEventsOverTransport(t *testing.T) {
 	_, err := p.tenantClient.ListEvents(authorized(context.Background(), token), &tenantv1.ListEventsRequest{TenantId: other.PublicID()})
 	if got, want := connectrpc.CodeOf(err), connectrpc.CodePermissionDenied; got != want {
 		t.Fatalf("ListEvents(foreign tenant) error code = %v, want %v", got, want)
+	}
+}
+
+func TestUpdateEventOverTransport(t *testing.T) {
+	p := newProcess(t)
+	tenant := p.createTenant(t, "0123456789abcdef", "Update Host")
+	p.addTenantMember(t, tenant.ID(), callerSubject, relationdomain.RoleOwner)
+	token := p.mintTenantAccessToken(t, tenant.PublicID())
+	startsAt := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	endsAt := startsAt.Add(8 * time.Hour)
+
+	created, err := p.tenantClient.CreateEvent(authorized(context.Background(), token), &tenantv1.CreateEventRequest{
+		TenantId:  tenant.PublicID(),
+		Name:      "Festival",
+		VenueName: "Hall A",
+		StartsAt:  timestamppb.New(startsAt),
+		EndsAt:    timestamppb.New(endsAt),
+	})
+	if err != nil {
+		t.Fatalf("CreateEvent() error = %v", err)
+	}
+
+	assertDetails(t, "CreateEvent", created.GetEvent(), "Festival", "Hall A", startsAt, endsAt)
+
+	eventID := created.GetEvent().GetEventId()
+	update := func(req *tenantv1.UpdateEventRequest) (*tenantv1.Event, error) {
+		req.EventId = eventID
+		res, err := p.tenantClient.UpdateEvent(authorized(context.Background(), token), req)
+
+		return res.GetEvent(), err
+	}
+	listed := func(t *testing.T) *tenantv1.Event {
+		t.Helper()
+
+		res, err := p.tenantClient.ListEvents(authorized(context.Background(), token), &tenantv1.ListEventsRequest{TenantId: tenant.PublicID()})
+		if err != nil || len(res.GetEvents()) != 1 {
+			t.Fatalf("ListEvents() = %v, %v, want the one event", res.GetEvents(), err)
+		}
+
+		return res.GetEvents()[0]
+	}
+
+	t.Run("replaces every detail and ListEvents returns them", func(t *testing.T) {
+		event, err := update(&tenantv1.UpdateEventRequest{Name: "Winter Festival", VenueName: "Hall B", StartsAt: timestamppb.New(startsAt.Add(time.Hour)), EndsAt: timestamppb.New(endsAt.Add(time.Hour))})
+		if err != nil {
+			t.Fatalf("UpdateEvent() error = %v", err)
+		}
+
+		assertDetails(t, "UpdateEvent", event, "Winter Festival", "Hall B", startsAt.Add(time.Hour), endsAt.Add(time.Hour))
+		assertDetails(t, "ListEvents", listed(t), "Winter Festival", "Hall B", startsAt.Add(time.Hour), endsAt.Add(time.Hour))
+
+		if got, want := event.GetStatus(), tenantv1.EventStatus_EVENT_STATUS_DRAFT; got != want {
+			t.Errorf("Event.Status = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("clears omitted details", func(t *testing.T) {
+		if _, err := update(&tenantv1.UpdateEventRequest{Name: "Winter Festival"}); err != nil {
+			t.Fatalf("UpdateEvent() error = %v", err)
+		}
+
+		assertDetails(t, "ListEvents", listed(t), "Winter Festival", "", time.Time{}, time.Time{})
+	})
+
+	t.Run("rejects invalid requests", func(t *testing.T) {
+		tests := []struct {
+			name string
+			req  *tenantv1.UpdateEventRequest
+		}{
+			{name: "missing name", req: &tenantv1.UpdateEventRequest{VenueName: "Hall A"}},
+			{name: "ends before it starts", req: &tenantv1.UpdateEventRequest{Name: "Festival", StartsAt: timestamppb.New(endsAt), EndsAt: timestamppb.New(startsAt)}},
+			{name: "invalid timestamp", req: &tenantv1.UpdateEventRequest{Name: "Festival", StartsAt: &timestamppb.Timestamp{Nanos: -1}}},
+		}
+
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				_, err := update(tt.req)
+				if got, want := connectrpc.CodeOf(err), connectrpc.CodeInvalidArgument; got != want {
+					t.Fatalf("UpdateEvent() error code = %v, want %v", got, want)
+				}
+			})
+		}
+
+		assertDetails(t, "ListEvents", listed(t), "Winter Festival", "", time.Time{}, time.Time{})
+	})
+
+	t.Run("CreateEvent rejects an end before the start", func(t *testing.T) {
+		_, err := p.tenantClient.CreateEvent(authorized(context.Background(), token), &tenantv1.CreateEventRequest{TenantId: tenant.PublicID(), Name: "Festival", StartsAt: timestamppb.New(endsAt), EndsAt: timestamppb.New(startsAt)})
+		if got, want := connectrpc.CodeOf(err), connectrpc.CodeInvalidArgument; got != want {
+			t.Fatalf("CreateEvent() error code = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("requires events.manage", func(t *testing.T) {
+		_, err := p.tenantClient.UpdateEvent(authorized(context.Background(), p.mintTenantAccessTokenWithScope(t, tenant.PublicID(), "events.read")), &tenantv1.UpdateEventRequest{EventId: eventID, Name: "Festival"})
+		if got, want := connectrpc.CodeOf(err), connectrpc.CodePermissionDenied; got != want {
+			t.Fatalf("UpdateEvent() error code = %v, want %v", got, want)
+		}
+	})
+}
+
+func TestUpdateEventOverTransportIsLimitedToTheStaffsEventRoles(t *testing.T) {
+	p := newProcess(t)
+	tenant := p.createTenant(t, "0123456789abcdef", "Event Host")
+	p.addTenantMember(t, tenant.ID(), callerSubject, relationdomain.RoleOwner)
+	token := p.mintTenantAccessToken(t, tenant.PublicID())
+
+	assigned := p.createEvent(t, token, tenant.PublicID(), "Festival 1")
+	unassigned := p.createEvent(t, token, tenant.PublicID(), "Festival 2")
+
+	unassignedEvent, err := p.tenants.FindEventByPublicID(context.Background(), unassigned.GetEventId())
+	if err != nil {
+		t.Fatalf("FindEventByPublicID() error = %v", err)
+	}
+
+	if err := p.memberships.RevokeEventRole(context.Background(), unassignedEvent.ID(), callerSubject); err != nil {
+		t.Fatalf("RevokeEventRole() error = %v", err)
+	}
+
+	p.changeTenantRole(t, tenant.ID(), callerSubject, relationdomain.RoleStaff)
+
+	update := func(eventID string) error {
+		_, err := p.tenantClient.UpdateEvent(authorized(context.Background(), token), &tenantv1.UpdateEventRequest{EventId: eventID, Name: "Renamed"})
+
+		return err
+	}
+
+	if got, want := connectrpc.CodeOf(update(unassigned.GetEventId())), connectrpc.CodePermissionDenied; got != want {
+		t.Errorf("UpdateEvent(unassigned) error code = %v, want %v", got, want)
+	}
+
+	if got, err := p.tenants.FindEventByPublicID(context.Background(), unassigned.GetEventId()); err != nil || got.Name() != "Festival 2" {
+		t.Errorf("unassigned event name = %q, %v, want it unchanged", got.Name(), err)
+	}
+
+	if err := update(assigned.GetEventId()); err != nil {
+		t.Errorf("UpdateEvent(assigned) error = %v", err)
+	}
+}
+
+func TestUpdateEventOverTransportRejectsArchived(t *testing.T) {
+	p := newProcess(t)
+	tenant := p.createTenant(t, "0123456789abcdef", "Archive Host")
+	p.addTenantMember(t, tenant.ID(), callerSubject, relationdomain.RoleOwner)
+	token := p.mintTenantAccessToken(t, tenant.PublicID())
+
+	archivedEvent := p.createEvent(t, token, tenant.PublicID(), "Archived Festival")
+	if _, err := p.tenantClient.TransitionEventStatus(authorized(context.Background(), token), &tenantv1.TransitionEventStatusRequest{EventId: archivedEvent.GetEventId(), To: tenantv1.EventStatus_EVENT_STATUS_ARCHIVED}); err != nil {
+		t.Fatalf("TransitionEventStatus(archived) error = %v", err)
+	}
+
+	liveEvent := p.createEvent(t, token, tenant.PublicID(), "Festival")
+
+	update := func(eventID string) error {
+		_, err := p.tenantClient.UpdateEvent(authorized(context.Background(), token), &tenantv1.UpdateEventRequest{EventId: eventID, Name: "Renamed"})
+
+		return err
+	}
+
+	if got, want := connectrpc.CodeOf(update(archivedEvent.GetEventId())), connectrpc.CodeFailedPrecondition; got != want {
+		t.Errorf("UpdateEvent(archived event) error code = %v, want %v", got, want)
+	}
+
+	if _, err := p.archiveTenant(tenant.PublicID(), token); err != nil {
+		t.Fatalf("ArchiveTenant() error = %v", err)
+	}
+
+	if got, want := connectrpc.CodeOf(update(liveEvent.GetEventId())), connectrpc.CodeFailedPrecondition; got != want {
+		t.Errorf("UpdateEvent(event of an archived tenant) error code = %v, want %v", got, want)
+	}
+
+	for _, eventID := range []string{archivedEvent.GetEventId(), liveEvent.GetEventId()} {
+		if got, err := p.tenants.FindEventByPublicID(context.Background(), eventID); err != nil || got.Name() == "Renamed" {
+			t.Errorf("event %q name = %q, %v, want it unchanged", eventID, got.Name(), err)
+		}
+	}
+}
+
+func assertDetails(t *testing.T, source string, event *tenantv1.Event, name, venueName string, startsAt, endsAt time.Time) {
+	t.Helper()
+
+	if event.GetName() != name || event.GetVenueName() != venueName {
+		t.Errorf("%s name and venue = (%q, %q), want (%q, %q)", source, event.GetName(), event.GetVenueName(), name, venueName)
+	}
+
+	for _, tt := range []struct {
+		field string
+		got   *timestamppb.Timestamp
+		want  time.Time
+	}{{"starts_at", event.GetStartsAt(), startsAt}, {"ends_at", event.GetEndsAt(), endsAt}} {
+		if tt.want.IsZero() != (tt.got == nil) || (tt.got != nil && !tt.got.AsTime().Equal(tt.want)) {
+			t.Errorf("%s %s = %v, want %v", source, tt.field, tt.got, tt.want)
+		}
 	}
 }
 
