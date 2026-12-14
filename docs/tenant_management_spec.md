@@ -19,8 +19,9 @@ package: `tolo.tenant.v1`（テナント）、`tolo.relation.v1`（関係参照�
 | ResolveTenantSubdomain | サブドメイン名からテナントの公開 ID を引く。Web がホスト名からテナントを決めるために使う | 管理 UI、ゲスト（いずれも BFF のホスト名の解決） | 未認証（Service Gatewayの公開経路） | （参照のみ） |
 | ChangeTenantContract | テナントの契約プランを変更する | 管理 UI | `tenant_access` + tenant.write | TenantContractChanged |
 | ArchiveTenant | テナントを論理削除（アーカイブ）する。識別子と配下データは保持 | 管理 UI | `tenant_access` + tenant.write | TenantArchived |
-| CreateEvent | テナント配下にイベント（催事／設置）を新設し、作成者にイベントロールを付ける | 管理 UI | `tenant_access` + events.manage | EventCreated／EventRoleGranted |
+| CreateEvent | テナント配下にイベント（催事／設置）を新設し、作成者にイベントロールを付ける。名前に加えて会場名、開始時刻、終了時刻を受け付ける | 管理 UI | `tenant_access` + events.manage | EventCreated／EventRoleGranted |
 | TransitionEventStatus | イベント状態を遷移させる（許容遷移は補足の遷移表）。呼び出せるのはテナントのオーナーと、対象のイベントのイベントロールを持つユーザーに限る | 管理 UI | `tenant_access` + events.manage | EventOpened／EventLocked／EventClosed／EventUnlocked／EventReopened／EventArchived／EventUnarchived |
+| UpdateEvent | イベントの名前、会場名、開始時刻、終了時刻をまとめて置き換える。呼び出せるのはテナントのオーナーと、対象のイベントのイベントロールを持つユーザーに限る | 管理 UI | `tenant_access` + events.manage | EventUpdated |
 | GetEvent | イベントの存在と所属テナントを参照する。存在しない ID へのグラフ作成を防ぐ参照整合の要（関係参照の存在確認はサービス内部で行い RPC を経ない） | グラフ編集 | サービス間（token_use=service。テナント文脈必須） | （参照のみ） |
 | ListEvents | テナント配下のイベントを一覧する。オーナーにはすべてのイベントを、スタッフにはイベントロールを持つイベントだけを返す | 管理 UI、スタッフアプリ | `tenant_access` + events.read | （参照のみ） |
 
@@ -55,6 +56,7 @@ service TenantService {
   rpc ArchiveTenant(ArchiveTenantRequest) returns (Tenant);
   rpc CreateEvent(CreateEventRequest) returns (Event);
   rpc TransitionEventStatus(TransitionEventStatusRequest) returns (Event);
+  rpc UpdateEvent(UpdateEventRequest) returns (Event);
   rpc GetEvent(GetEventRequest) returns (Event);
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
 }
@@ -81,6 +83,9 @@ message Event {
   string tenant_id = 2;      // 必ず1テナントに属す
   string name = 3;
   EventStatus status = 5;
+  string venue_name = 6;                        // 会場名。表示用。空は未設定
+  google.protobuf.Timestamp starts_at = 7;      // 開始時刻。表示用。未設定を許す
+  google.protobuf.Timestamp ends_at = 8;        // 終了時刻。表示用。未設定を許す
   reserved 4;
   reserved "type";
 }
@@ -126,12 +131,22 @@ message ArchiveTenantRequest {
 message CreateEventRequest {
   string tenant_id = 1;
   string name = 2;
+  string venue_name = 4;
+  google.protobuf.Timestamp starts_at = 5;
+  google.protobuf.Timestamp ends_at = 6;
   reserved 3;
   reserved "type";
 }
 message TransitionEventStatusRequest {
   string event_id = 1;
   EventStatus to = 2;  // サーバが許容遷移を検証（逆遷移も許容）
+}
+message UpdateEventRequest {
+  string event_id = 1;
+  string name = 2;                          // 必須
+  string venue_name = 3;                    // 空は未設定に戻す
+  google.protobuf.Timestamp starts_at = 4;  // 省略は未設定に戻す
+  google.protobuf.Timestamp ends_at = 5;    // 省略は未設定に戻す
 }
 message GetEventRequest {
   string event_id = 1;
@@ -318,13 +333,20 @@ message ListMembershipsResponse {
 
   各遷移は関連ドメインイベントに対応する（draft→open＝EventOpened、open→locked＝EventLocked、locked→open＝EventUnlocked、locked→closed＝EventClosed、closed→open＝EventReopened、draft→archived と closed→archived＝EventArchived、archived→closed＝EventUnarchived）
   `draft→archived` は作成した draft イベントを破棄する経路である。復元は `archived→closed` のみで、draft へは戻らない
+- 会場名、開始時刻、終了時刻は表示のための値であり、いずれも未設定を許す（ADR-0167）
+  開始時刻と終了時刻の両方があるときは、終了時刻を開始時刻より前にできない。前なら `invalid_argument` を返す
+  開始時刻と終了時刻はイベント状態の遷移に使わない。時刻が来ても状態は変わらない
+  会場名は天候の取得に使うイベント所在地ではない。所在地は Guest Service の設定が持つ（ADR-0011）
+- UpdateEvent は名前、会場名、開始時刻、終了時刻をまとめて置き換える。要求で省いた会場名と時刻は未設定に戻す。名前を省くと `invalid_argument` を返す
+  アーカイブ済みのイベントと、アーカイブ済みのテナントのイベントは `failed_precondition` を返す。それ以外の状態のイベントは変えられる
+  成功時に EventUpdated が成立する
 - ListEvents はテナント配下のイベントを作成順に返す。返却件数の上限は 1000 件とし、ページングは設けない
   アーカイブ済みイベントは既定で返さず、`include_archived` の指定時のみ含める
-- ListEvents が返すイベントと、TransitionEventStatus が遷移を許すイベントは、呼び出したユーザーの現在のテナントロールとイベントロールで決める（ADR-0141）
+- ListEvents が返すイベントと、TransitionEventStatus と UpdateEvent が変更を許すイベントは、呼び出したユーザーの現在のテナントロールとイベントロールで決める（ADR-0141、ADR-0167）
   テナントロールとイベントロールは、内部 JWT の `sub` をもとに同一 DB の現在の所属から引く
-  オーナーにはテナント配下のすべてのイベントを返し、どのイベントの遷移も許す
-  スタッフにはイベントロールを持つイベントだけを返し、そのイベントの遷移だけを許す。イベントロールのないイベントの遷移は `permission_denied` を返す
-  テナントに所属していないユーザーの呼び出しは、どちらの RPC も `permission_denied` を返す
+  オーナーにはテナント配下のすべてのイベントを返し、どのイベントの変更も許す
+  スタッフにはイベントロールを持つイベントだけを返し、そのイベントの変更だけを許す。イベントロールのないイベントの変更は `permission_denied` を返す
+  テナントに所属していないユーザーの呼び出しは、3つの RPC とも `permission_denied` を返す
 
 ### オンボーディング
 
@@ -403,7 +425,7 @@ message ListMembershipsResponse {
 - 現在の membership が存在しない場合、または現在のロールから要求 scope を発行できない場合は `permission_denied` を返す
 - Service Gateway の introspection はトークンの active／revoked だけを確認する。現在権限の確認を introspection の結果で代替しない
 - 上記6 RPC以外は現在権限を都度参照せず、既発行 scope の失効反映を外部トークンの TTL に委ねる
-  ListEvents と TransitionEventStatus が現在の所属を引くのは、返すイベントと遷移を許すイベントを決めるためであり、この確認の対象ではない（ADR-0141）
+  ListEvents、TransitionEventStatus、UpdateEvent が現在の所属を引くのは、返すイベントと変更を許すイベントを決めるためであり、この確認の対象ではない（ADR-0141、ADR-0167）
 
 
 ### エラー
@@ -416,10 +438,10 @@ message ListMembershipsResponse {
 | 存在しないテナント／イベント | `not_found` |
 | `pending_owner`またはアーカイブ済みテナント／イベントへの許可外の書き込み、許容外の状態遷移 | `failed_precondition` |
 | 匿名の仮作成がレート制限を超過 | `resource_exhausted` |
-| 必須項目の欠落、サブドメイン名または表示名が規則に合わない | `invalid_argument` |
+| 必須項目の欠落、サブドメイン名または表示名が規則に合わない、イベントの終了時刻が開始時刻より前 | `invalid_argument` |
 | 内部 JWT が無効、`token_use` 不一致 | `unauthenticated` |
 | 内部 JWT の検証鍵を解決できない（JWKS の取得失敗、その再試行を控えている間） | `unavailable` |
-| scope 不足、認証テナント以外のイベントの指定、テナントに所属していないユーザーの ListEvents と TransitionEventStatus、イベントロールのないイベントへのスタッフの TransitionEventStatus | `permission_denied` |
+| scope 不足、認証テナント以外のイベントの指定、テナントに所属していないユーザーの ListEvents、TransitionEventStatus、UpdateEvent、イベントロールのないイベントへのスタッフの TransitionEventStatus と UpdateEvent | `permission_denied` |
 
 - エラーメッセージに内部主キー・テナント名・ユーザー ID を含めない（service_gateway.md のエラー方針）
 - 存在しない識別子と権限のない識別子は区別して返す。公開 ID は 64 ビットのランダムで列挙できないため、存在の推定は許容する
