@@ -11,6 +11,7 @@
 | TenantContractChanged | TenantService.ChangeTenantContract |
 | TenantArchived | TenantService.ArchiveTenant |
 | EventCreated | TenantService.CreateEvent |
+| EventUpdated | TenantService.UpdateEvent |
 | EventOpened／EventLocked／EventClosed／EventUnlocked／EventReopened／EventArchived／EventUnarchived | TenantService.TransitionEventStatus |
 
 ## 他コンテキストとの接点
