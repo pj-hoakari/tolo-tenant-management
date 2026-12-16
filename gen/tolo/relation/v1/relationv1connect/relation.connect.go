@@ -51,6 +51,9 @@ const (
 	// RelationAdminServiceListMembershipsProcedure is the procedure name of the RelationAdminService's
 	// ListMemberships RPC.
 	RelationAdminServiceListMembershipsProcedure = "/tolo.relation.v1.RelationAdminService/ListMemberships"
+	// RelationAdminServiceGetMyMembershipProcedure is the procedure name of the RelationAdminService's
+	// GetMyMembership RPC.
+	RelationAdminServiceGetMyMembershipProcedure = "/tolo.relation.v1.RelationAdminService/GetMyMembership"
 )
 
 var (
@@ -117,6 +120,13 @@ var (
 			Procedure:  RelationAdminServiceListMembershipsProcedure,
 		}
 	})
+	relationAdminServiceGetMyMembershipSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tolo_relation_v1_relation_proto.Services().ByName("RelationAdminService").Methods().ByName("GetMyMembership"),
+			Procedure:  RelationAdminServiceGetMyMembershipProcedure,
+		}
+	})
 )
 
 // RelationAdminServiceClient is a client for the tolo.relation.v1.RelationAdminService service.
@@ -138,6 +148,10 @@ type RelationAdminServiceClient interface {
 	// (event scope).
 	RevokeRole(context.Context, *v1.RevokeRoleRequest) (*v1.RevokeRoleResponse, error)
 	ListMemberships(context.Context, *v1.ListMembershipsRequest) (*v1.ListMembershipsResponse, error)
+	// GetMyMembership returns the caller's membership of the authenticated
+	// tenant. The tenant and user come from the verified token, never from the
+	// request, so a caller cannot read another user's membership.
+	GetMyMembership(context.Context, *v1.GetMyMembershipRequest) (*v1.GetMyMembershipResponse, error)
 }
 
 // NewRelationAdminServiceClient constructs a client for the tolo.relation.v1.RelationAdminService
@@ -166,6 +180,10 @@ type RelationAdminServiceHandler interface {
 	// (event scope).
 	RevokeRole(context.Context, *v1.RevokeRoleRequest) (*v1.RevokeRoleResponse, error)
 	ListMemberships(context.Context, *v1.ListMembershipsRequest) (*v1.ListMembershipsResponse, error)
+	// GetMyMembership returns the caller's membership of the authenticated
+	// tenant. The tenant and user come from the verified token, never from the
+	// request, so a caller cannot read another user's membership.
+	GetMyMembership(context.Context, *v1.GetMyMembershipRequest) (*v1.GetMyMembershipResponse, error)
 }
 
 // RegisterRelationAdminServiceHandler registers svc as the tolo.relation.v1.RelationAdminService
@@ -182,6 +200,7 @@ func RegisterRelationAdminServiceHandler(server *connect.Server, svc RelationAdm
 		connect.Method{Spec: relationAdminServiceGrantEventRoleSpec(), Handler: adapter.grantEventRole},
 		connect.Method{Spec: relationAdminServiceRevokeRoleSpec(), Handler: adapter.revokeRole},
 		connect.Method{Spec: relationAdminServiceListMembershipsSpec(), Handler: adapter.listMemberships},
+		connect.Method{Spec: relationAdminServiceGetMyMembershipSpec(), Handler: adapter.getMyMembership},
 	)
 }
 
@@ -222,6 +241,10 @@ func (UnimplementedRelationAdminServiceHandler) RevokeRole(context.Context, *v1.
 
 func (UnimplementedRelationAdminServiceHandler) ListMemberships(context.Context, *v1.ListMembershipsRequest) (*v1.ListMembershipsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.relation.v1.RelationAdminService.ListMemberships is not implemented")
+}
+
+func (UnimplementedRelationAdminServiceHandler) GetMyMembership(context.Context, *v1.GetMyMembershipRequest) (*v1.GetMyMembershipResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.relation.v1.RelationAdminService.GetMyMembership is not implemented")
 }
 
 type relationAdminServiceClient struct {
@@ -295,6 +318,14 @@ func (c *relationAdminServiceClient) RevokeRole(ctx context.Context, req *v1.Rev
 func (c *relationAdminServiceClient) ListMemberships(ctx context.Context, req *v1.ListMembershipsRequest) (*v1.ListMembershipsResponse, error) {
 	var res v1.ListMembershipsResponse
 	if err := c.client.CallUnary(ctx, relationAdminServiceListMembershipsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *relationAdminServiceClient) GetMyMembership(ctx context.Context, req *v1.GetMyMembershipRequest) (*v1.GetMyMembershipResponse, error) {
+	var res v1.GetMyMembershipResponse
+	if err := c.client.CallUnary(ctx, relationAdminServiceGetMyMembershipSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -404,6 +435,18 @@ func (h relationAdminServiceHandler) listMemberships(ctx context.Context, _ conn
 		return err
 	}
 	res, err := h.svc.ListMemberships(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h relationAdminServiceHandler) getMyMembership(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetMyMembershipRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetMyMembership(ctx, &req)
 	if err != nil {
 		return err
 	}

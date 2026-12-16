@@ -1252,6 +1252,86 @@ func (x *ListMembershipsResponse) GetMemberships() []*Membership {
 	return nil
 }
 
+type GetMyMembershipRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyMembershipRequest) Reset() {
+	*x = GetMyMembershipRequest{}
+	mi := &file_tolo_relation_v1_relation_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyMembershipRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyMembershipRequest) ProtoMessage() {}
+
+func (x *GetMyMembershipRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_relation_v1_relation_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyMembershipRequest.ProtoReflect.Descriptor instead.
+func (*GetMyMembershipRequest) Descriptor() ([]byte, []int) {
+	return file_tolo_relation_v1_relation_proto_rawDescGZIP(), []int{21}
+}
+
+type GetMyMembershipResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Membership    *Membership            `protobuf:"bytes,1,opt,name=membership,proto3" json:"membership,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyMembershipResponse) Reset() {
+	*x = GetMyMembershipResponse{}
+	mi := &file_tolo_relation_v1_relation_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyMembershipResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyMembershipResponse) ProtoMessage() {}
+
+func (x *GetMyMembershipResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_relation_v1_relation_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyMembershipResponse.ProtoReflect.Descriptor instead.
+func (*GetMyMembershipResponse) Descriptor() ([]byte, []int) {
+	return file_tolo_relation_v1_relation_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetMyMembershipResponse) GetMembership() *Membership {
+	if x != nil {
+		return x.Membership
+	}
+	return nil
+}
+
 var File_tolo_relation_v1_relation_proto protoreflect.FileDescriptor
 
 const file_tolo_relation_v1_relation_proto_rawDesc = "" +
@@ -1344,7 +1424,12 @@ const file_tolo_relation_v1_relation_proto_rawDesc = "" +
 	"\auser_id\x18\x02 \x01(\tH\x00R\x06userIdB\b\n" +
 	"\x06filter\"Y\n" +
 	"\x17ListMembershipsResponse\x12>\n" +
-	"\vmemberships\x18\x01 \x03(\v2\x1c.tolo.relation.v1.MembershipR\vmemberships*L\n" +
+	"\vmemberships\x18\x01 \x03(\v2\x1c.tolo.relation.v1.MembershipR\vmemberships\"\x18\n" +
+	"\x16GetMyMembershipRequest\"W\n" +
+	"\x17GetMyMembershipResponse\x12<\n" +
+	"\n" +
+	"membership\x18\x01 \x01(\v2\x1c.tolo.relation.v1.MembershipR\n" +
+	"membership*L\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -1352,8 +1437,7 @@ const file_tolo_relation_v1_relation_proto_rawDesc = "" +
 	"\n" +
 	"ROLE_STAFF\x10\x02\x12\x0e\n" +
 	"\n" +
-	"ROLE_ADMIN\x10\x032\xb4\n" +
-	"\n" +
+	"ROLE_ADMIN\x10\x032\xc1\v\n" +
 	"\x14RelationAdminService\x12\xa0\x01\n" +
 	"\x16CreateTenantInvitation\x12/.tolo.relation.v1.CreateTenantInvitationRequest\x1a0.tolo.relation.v1.CreateTenantInvitationResponse\"#\x8a\xb5\x18\x1f\b\x02\x12\ftenant.write\x1a\rtenant_access\x12\x9d\x01\n" +
 	"\x15ListTenantInvitations\x12..tolo.relation.v1.ListTenantInvitationsRequest\x1a/.tolo.relation.v1.ListTenantInvitationsResponse\"#\x8a\xb5\x18\x1f\b\x02\x12\ftenant.write\x1a\rtenant_access\x12\xa0\x01\n" +
@@ -1364,7 +1448,8 @@ const file_tolo_relation_v1_relation_proto_rawDesc = "" +
 	"\x0eGrantEventRole\x12'.tolo.relation.v1.GrantEventRoleRequest\x1a(.tolo.relation.v1.GrantEventRoleResponse\"#\x8a\xb5\x18\x1f\b\x02\x12\ftenant.write\x1a\rtenant_access\x12|\n" +
 	"\n" +
 	"RevokeRole\x12#.tolo.relation.v1.RevokeRoleRequest\x1a$.tolo.relation.v1.RevokeRoleResponse\"#\x8a\xb5\x18\x1f\b\x02\x12\ftenant.write\x1a\rtenant_access\x12\x8a\x01\n" +
-	"\x0fListMemberships\x12(.tolo.relation.v1.ListMembershipsRequest\x1a).tolo.relation.v1.ListMembershipsResponse\"\"\x8a\xb5\x18\x1e\b\x02\x12\vtenant.read\x1a\rtenant_accessB\xd5\x01\n" +
+	"\x0fListMemberships\x12(.tolo.relation.v1.ListMembershipsRequest\x1a).tolo.relation.v1.ListMembershipsResponse\"\"\x8a\xb5\x18\x1e\b\x02\x12\vtenant.read\x1a\rtenant_access\x12\x8a\x01\n" +
+	"\x0fGetMyMembership\x12(.tolo.relation.v1.GetMyMembershipRequest\x1a).tolo.relation.v1.GetMyMembershipResponse\"\"\x8a\xb5\x18\x1e\b\x02\x12\vtenant.read\x1a\rtenant_accessB\xd5\x01\n" +
 	"\x14com.tolo.relation.v1B\rRelationProtoP\x01ZLgithub.com/pj-hoakari/tolo-tenant-management/gen/tolo/relation/v1;relationv1\xa2\x02\x03TRX\xaa\x02\x10Tolo.Relation.V1\xca\x02\x10Tolo\\Relation\\V1\xe2\x02\x1cTolo\\Relation\\V1\\GPBMetadata\xea\x02\x12Tolo::Relation::V1b\x06proto3"
 
 var (
@@ -1380,7 +1465,7 @@ func file_tolo_relation_v1_relation_proto_rawDescGZIP() []byte {
 }
 
 var file_tolo_relation_v1_relation_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_tolo_relation_v1_relation_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_tolo_relation_v1_relation_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_tolo_relation_v1_relation_proto_goTypes = []any{
 	(Role)(0),                              // 0: tolo.relation.v1.Role
 	(*Membership)(nil),                     // 1: tolo.relation.v1.Membership
@@ -1404,14 +1489,16 @@ var file_tolo_relation_v1_relation_proto_goTypes = []any{
 	(*RevokeRoleResponse)(nil),             // 19: tolo.relation.v1.RevokeRoleResponse
 	(*ListMembershipsRequest)(nil),         // 20: tolo.relation.v1.ListMembershipsRequest
 	(*ListMembershipsResponse)(nil),        // 21: tolo.relation.v1.ListMembershipsResponse
-	(*timestamppb.Timestamp)(nil),          // 22: google.protobuf.Timestamp
+	(*GetMyMembershipRequest)(nil),         // 22: tolo.relation.v1.GetMyMembershipRequest
+	(*GetMyMembershipResponse)(nil),        // 23: tolo.relation.v1.GetMyMembershipResponse
+	(*timestamppb.Timestamp)(nil),          // 24: google.protobuf.Timestamp
 }
 var file_tolo_relation_v1_relation_proto_depIdxs = []int32{
 	0,  // 0: tolo.relation.v1.Membership.tenant_role:type_name -> tolo.relation.v1.Role
 	3,  // 1: tolo.relation.v1.Membership.event_roles:type_name -> tolo.relation.v1.EventRole
-	22, // 2: tolo.relation.v1.Membership.joined_at:type_name -> google.protobuf.Timestamp
+	24, // 2: tolo.relation.v1.Membership.joined_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: tolo.relation.v1.TenantInvitation.tenant_role:type_name -> tolo.relation.v1.Role
-	22, // 4: tolo.relation.v1.TenantInvitation.expires_at:type_name -> google.protobuf.Timestamp
+	24, // 4: tolo.relation.v1.TenantInvitation.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 5: tolo.relation.v1.EventRole.role:type_name -> tolo.relation.v1.Role
 	0,  // 6: tolo.relation.v1.CreateTenantInvitationRequest.tenant_role:type_name -> tolo.relation.v1.Role
 	2,  // 7: tolo.relation.v1.CreateTenantInvitationResponse.invitation:type_name -> tolo.relation.v1.TenantInvitation
@@ -1425,29 +1512,32 @@ var file_tolo_relation_v1_relation_proto_depIdxs = []int32{
 	0,  // 15: tolo.relation.v1.GrantEventRoleRequest.role:type_name -> tolo.relation.v1.Role
 	1,  // 16: tolo.relation.v1.GrantEventRoleResponse.membership:type_name -> tolo.relation.v1.Membership
 	1,  // 17: tolo.relation.v1.ListMembershipsResponse.memberships:type_name -> tolo.relation.v1.Membership
-	4,  // 18: tolo.relation.v1.RelationAdminService.CreateTenantInvitation:input_type -> tolo.relation.v1.CreateTenantInvitationRequest
-	6,  // 19: tolo.relation.v1.RelationAdminService.ListTenantInvitations:input_type -> tolo.relation.v1.ListTenantInvitationsRequest
-	8,  // 20: tolo.relation.v1.RelationAdminService.RevokeTenantInvitation:input_type -> tolo.relation.v1.RevokeTenantInvitationRequest
-	10, // 21: tolo.relation.v1.RelationAdminService.AcceptTenantInvitation:input_type -> tolo.relation.v1.AcceptTenantInvitationRequest
-	12, // 22: tolo.relation.v1.RelationAdminService.AddTenantMember:input_type -> tolo.relation.v1.AddTenantMemberRequest
-	14, // 23: tolo.relation.v1.RelationAdminService.ChangeTenantRole:input_type -> tolo.relation.v1.ChangeTenantRoleRequest
-	16, // 24: tolo.relation.v1.RelationAdminService.GrantEventRole:input_type -> tolo.relation.v1.GrantEventRoleRequest
-	18, // 25: tolo.relation.v1.RelationAdminService.RevokeRole:input_type -> tolo.relation.v1.RevokeRoleRequest
-	20, // 26: tolo.relation.v1.RelationAdminService.ListMemberships:input_type -> tolo.relation.v1.ListMembershipsRequest
-	5,  // 27: tolo.relation.v1.RelationAdminService.CreateTenantInvitation:output_type -> tolo.relation.v1.CreateTenantInvitationResponse
-	7,  // 28: tolo.relation.v1.RelationAdminService.ListTenantInvitations:output_type -> tolo.relation.v1.ListTenantInvitationsResponse
-	9,  // 29: tolo.relation.v1.RelationAdminService.RevokeTenantInvitation:output_type -> tolo.relation.v1.RevokeTenantInvitationResponse
-	11, // 30: tolo.relation.v1.RelationAdminService.AcceptTenantInvitation:output_type -> tolo.relation.v1.AcceptTenantInvitationResponse
-	13, // 31: tolo.relation.v1.RelationAdminService.AddTenantMember:output_type -> tolo.relation.v1.AddTenantMemberResponse
-	15, // 32: tolo.relation.v1.RelationAdminService.ChangeTenantRole:output_type -> tolo.relation.v1.ChangeTenantRoleResponse
-	17, // 33: tolo.relation.v1.RelationAdminService.GrantEventRole:output_type -> tolo.relation.v1.GrantEventRoleResponse
-	19, // 34: tolo.relation.v1.RelationAdminService.RevokeRole:output_type -> tolo.relation.v1.RevokeRoleResponse
-	21, // 35: tolo.relation.v1.RelationAdminService.ListMemberships:output_type -> tolo.relation.v1.ListMembershipsResponse
-	27, // [27:36] is the sub-list for method output_type
-	18, // [18:27] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	1,  // 18: tolo.relation.v1.GetMyMembershipResponse.membership:type_name -> tolo.relation.v1.Membership
+	4,  // 19: tolo.relation.v1.RelationAdminService.CreateTenantInvitation:input_type -> tolo.relation.v1.CreateTenantInvitationRequest
+	6,  // 20: tolo.relation.v1.RelationAdminService.ListTenantInvitations:input_type -> tolo.relation.v1.ListTenantInvitationsRequest
+	8,  // 21: tolo.relation.v1.RelationAdminService.RevokeTenantInvitation:input_type -> tolo.relation.v1.RevokeTenantInvitationRequest
+	10, // 22: tolo.relation.v1.RelationAdminService.AcceptTenantInvitation:input_type -> tolo.relation.v1.AcceptTenantInvitationRequest
+	12, // 23: tolo.relation.v1.RelationAdminService.AddTenantMember:input_type -> tolo.relation.v1.AddTenantMemberRequest
+	14, // 24: tolo.relation.v1.RelationAdminService.ChangeTenantRole:input_type -> tolo.relation.v1.ChangeTenantRoleRequest
+	16, // 25: tolo.relation.v1.RelationAdminService.GrantEventRole:input_type -> tolo.relation.v1.GrantEventRoleRequest
+	18, // 26: tolo.relation.v1.RelationAdminService.RevokeRole:input_type -> tolo.relation.v1.RevokeRoleRequest
+	20, // 27: tolo.relation.v1.RelationAdminService.ListMemberships:input_type -> tolo.relation.v1.ListMembershipsRequest
+	22, // 28: tolo.relation.v1.RelationAdminService.GetMyMembership:input_type -> tolo.relation.v1.GetMyMembershipRequest
+	5,  // 29: tolo.relation.v1.RelationAdminService.CreateTenantInvitation:output_type -> tolo.relation.v1.CreateTenantInvitationResponse
+	7,  // 30: tolo.relation.v1.RelationAdminService.ListTenantInvitations:output_type -> tolo.relation.v1.ListTenantInvitationsResponse
+	9,  // 31: tolo.relation.v1.RelationAdminService.RevokeTenantInvitation:output_type -> tolo.relation.v1.RevokeTenantInvitationResponse
+	11, // 32: tolo.relation.v1.RelationAdminService.AcceptTenantInvitation:output_type -> tolo.relation.v1.AcceptTenantInvitationResponse
+	13, // 33: tolo.relation.v1.RelationAdminService.AddTenantMember:output_type -> tolo.relation.v1.AddTenantMemberResponse
+	15, // 34: tolo.relation.v1.RelationAdminService.ChangeTenantRole:output_type -> tolo.relation.v1.ChangeTenantRoleResponse
+	17, // 35: tolo.relation.v1.RelationAdminService.GrantEventRole:output_type -> tolo.relation.v1.GrantEventRoleResponse
+	19, // 36: tolo.relation.v1.RelationAdminService.RevokeRole:output_type -> tolo.relation.v1.RevokeRoleResponse
+	21, // 37: tolo.relation.v1.RelationAdminService.ListMemberships:output_type -> tolo.relation.v1.ListMembershipsResponse
+	23, // 38: tolo.relation.v1.RelationAdminService.GetMyMembership:output_type -> tolo.relation.v1.GetMyMembershipResponse
+	29, // [29:39] is the sub-list for method output_type
+	19, // [19:29] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_tolo_relation_v1_relation_proto_init() }
@@ -1469,7 +1559,7 @@ func file_tolo_relation_v1_relation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tolo_relation_v1_relation_proto_rawDesc), len(file_tolo_relation_v1_relation_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   21,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -83,6 +83,16 @@ service RelationAdminService {
       token_uses: "tenant_access"
     };
   }
+  // GetMyMembership returns the caller's membership of the authenticated
+  // tenant. The tenant and user come from the verified token, never from the
+  // request, so a caller cannot read another user's membership.
+  rpc GetMyMembership(GetMyMembershipRequest) returns (GetMyMembershipResponse) {
+    option (authz.v1.auth_policy) = {
+      level: AUTH_LEVEL_AUTHENTICATED
+      required_scopes: "tenant.read"
+      token_uses: "tenant_access"
+    };
+  }
 }
 
 // Membership is a user's membership of one tenant with the roles held there.
@@ -178,3 +188,6 @@ message ListMembershipsRequest {
   }
 }
 message ListMembershipsResponse { repeated Membership memberships = 1; }
+
+message GetMyMembershipRequest {}
+message GetMyMembershipResponse { Membership membership = 1; }

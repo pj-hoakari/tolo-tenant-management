@@ -119,6 +119,7 @@ type RelationUseCases interface {
 	GrantEventRole(context.Context, GrantEventRoleInput) (domain.Membership, error)
 	RevokeRole(context.Context, RevokeRoleInput) error
 	ListMemberships(context.Context, ListMembershipsInput) ([]domain.Membership, error)
+	GetMyMembership(context.Context) (domain.Membership, error)
 	CreateTenantInvitation(context.Context, CreateTenantInvitationInput) (TenantInvitationCreation, error)
 	ListTenantInvitations(context.Context, string) ([]domain.Invitation, error)
 	RevokeTenantInvitation(context.Context, RevokeTenantInvitationInput) (domain.Invitation, error)
@@ -305,6 +306,27 @@ func (s *RelationService) ListMemberships(ctx context.Context, input ListMembers
 	default:
 		return nil, ErrFilterRequired
 	}
+}
+
+// GetMyMembership returns the membership of the authenticated subject in the
+// authenticated tenant. Neither identifier is accepted from the caller.
+func (s *RelationService) GetMyMembership(ctx context.Context) (domain.Membership, error) {
+	tenantPublicID, ok := tenantctx.TenantPublicIDFromContext(ctx)
+	if !ok {
+		return domain.Membership{}, tenantctx.ErrMissing
+	}
+
+	subject, ok := tenantctx.SubjectFromContext(ctx)
+	if !ok {
+		return domain.Membership{}, tenantctx.ErrSubjectMissing
+	}
+
+	tenant, err := s.resolveTenant(ctx, tenantPublicID)
+	if err != nil {
+		return domain.Membership{}, err
+	}
+
+	return s.memberships.FindMembership(ctx, tenant.ID(), subject)
 }
 
 func (s *RelationService) CreateTenantInvitation(ctx context.Context, input CreateTenantInvitationInput) (TenantInvitationCreation, error) {

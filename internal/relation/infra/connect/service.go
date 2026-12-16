@@ -176,6 +176,15 @@ func (s *Service) ListMemberships(ctx context.Context, req *relationv1.ListMembe
 	return &relationv1.ListMembershipsResponse{Memberships: response}, nil
 }
 
+func (s *Service) GetMyMembership(ctx context.Context, _ *relationv1.GetMyMembershipRequest) (*relationv1.GetMyMembershipResponse, error) {
+	membership, err := s.relationService.GetMyMembership(ctx)
+	if err != nil {
+		return nil, clientErrors.For(ctx, err)
+	}
+
+	return &relationv1.GetMyMembershipResponse{Membership: membershipProto(membership)}, nil
+}
+
 var clientErrors = infraconnect.ClientErrors{
 	{Target: application.ErrTenantIDRequired, Code: connectrpc.CodeInvalidArgument, Message: "tenant_id is required"},
 	{Target: application.ErrEventIDRequired, Code: connectrpc.CodeInvalidArgument, Message: "event_id is required"},

@@ -107,6 +107,54 @@ func (m mocks) expectOwner(tenantID string) *gomock.Call {
 	return m.memberships.EXPECT().FindTenantRoleForShare(gomock.Any(), tenantID, callerID).Return(domain.RoleOwner, nil)
 }
 
+func TestGetMyMembership(t *testing.T) {
+	t.Parallel()
+
+	m := newMocks(t)
+	want := domain.NewMembership(callerID, ownedTenant.ID(), ownedTenant.PublicID(), domain.RoleOwner, hanako, time.Time{}, nil)
+	m.tenants.EXPECT().FindTenantByPublicID(gomock.Any(), ownedTenant.PublicID()).Return(ownedTenant, nil)
+	m.memberships.EXPECT().FindMembership(gomock.Any(), ownedTenant.ID(), callerID).Return(want, nil)
+
+	got, err := m.service.GetMyMembership(ownCtx())
+	if err != nil {
+		t.Fatalf("GetMyMembership() error = %v", err)
+	}
+
+	if got.UserID() != callerID || got.TenantPublicID() != ownedTenant.PublicID() {
+		t.Fatalf("GetMyMembership() = %v, want the caller's membership of %q", got, ownedTenant.PublicID())
+	}
+}
+
+func TestGetMyMembershipRequiresSubjectAndTenant(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		ctx  context.Context
+		want error
+	}{
+		{
+			name: "missing subject",
+			ctx:  withTenant(context.Background(), ownedTenant.PublicID()),
+			want: tenantctx.ErrSubjectMissing,
+		},
+		{
+			name: "missing tenant",
+			ctx:  withPrincipal(context.Background(), callerID, ""),
+			want: tenantctx.ErrMissing,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newMocks(t)
+			if _, err := m.service.GetMyMembership(tt.ctx); !errors.Is(err, tt.want) {
+				t.Fatalf("GetMyMembership() error = %v, want %v", err, tt.want)
+			}
+		})
+	}
+}
+
 func TestAddTenantMember(t *testing.T) {
 	t.Parallel()
 

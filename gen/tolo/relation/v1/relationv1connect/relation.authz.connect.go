@@ -17,4 +17,5 @@ var RelationAdminServicePolicies = authz.Policies{
 	RelationAdminServiceGrantEventRoleProcedure:         {Level: authz.LevelAuthenticated, RequiredScopes: []string{"tenant.write"}, TokenUses: []string{"tenant_access"}},
 	RelationAdminServiceRevokeRoleProcedure:             {Level: authz.LevelAuthenticated, RequiredScopes: []string{"tenant.write"}, TokenUses: []string{"tenant_access"}},
 	RelationAdminServiceListMembershipsProcedure:        {Level: authz.LevelAuthenticated, RequiredScopes: []string{"tenant.read"}, TokenUses: []string{"tenant_access"}},
+	RelationAdminServiceGetMyMembershipProcedure:        {Level: authz.LevelAuthenticated, RequiredScopes: []string{"tenant.read"}, TokenUses: []string{"tenant_access"}},
 }

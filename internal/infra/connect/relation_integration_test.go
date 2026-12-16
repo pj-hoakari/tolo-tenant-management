@@ -141,6 +141,44 @@ func TestAddTenantMemberOverTransport(t *testing.T) {
 	}
 }
 
+func TestGetMyMembershipOverTransport(t *testing.T) {
+	f := newRelationFixture(t)
+
+	res, err := f.relationClient.GetMyMembership(
+		authorized(context.Background(), f.tokenA),
+		&relationv1.GetMyMembershipRequest{},
+	)
+	if err != nil {
+		t.Fatalf("GetMyMembership() error = %v", err)
+	}
+
+	membership := res.GetMembership()
+	if membership.GetUserId() != callerSubject || membership.GetTenantId() != f.tenantA.PublicID() || membership.GetTenantRole() != relationv1.Role_ROLE_OWNER {
+		t.Fatalf("Membership = %v, want the caller as the owner of %q", membership, f.tenantA.PublicID())
+	}
+
+	tests := []struct {
+		name  string
+		token string
+		want  connectrpc.Code
+	}{
+		{name: "no token", token: "", want: connectrpc.CodeUnauthenticated},
+		{name: "service token", token: f.serviceA, want: connectrpc.CodeUnauthenticated},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := f.relationClient.GetMyMembership(
+				authorized(context.Background(), tt.token),
+				&relationv1.GetMyMembershipRequest{},
+			)
+			if got := connectrpc.CodeOf(err); got != tt.want {
+				t.Fatalf("GetMyMembership() error code = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestFrozenTenantsRejectMembershipWrites(t *testing.T) {
 	f := newRelationFixture(t)
 	ctx := context.Background()
