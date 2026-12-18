@@ -33,6 +33,8 @@ const (
 	// TenantServiceResolveTenantSubdomainProcedure is the procedure name of the TenantService's
 	// ResolveTenantSubdomain RPC.
 	TenantServiceResolveTenantSubdomainProcedure = "/tolo.tenant.v1.TenantService/ResolveTenantSubdomain"
+	// TenantServiceGetTenantProcedure is the procedure name of the TenantService's GetTenant RPC.
+	TenantServiceGetTenantProcedure = "/tolo.tenant.v1.TenantService/GetTenant"
 	// TenantServiceChangeTenantContractProcedure is the procedure name of the TenantService's
 	// ChangeTenantContract RPC.
 	TenantServiceChangeTenantContractProcedure = "/tolo.tenant.v1.TenantService/ChangeTenantContract"
@@ -72,6 +74,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_tolo_tenant_v1_tenant_proto.Services().ByName("TenantService").Methods().ByName("ResolveTenantSubdomain"),
 			Procedure:  TenantServiceResolveTenantSubdomainProcedure,
+		}
+	})
+	tenantServiceGetTenantSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tolo_tenant_v1_tenant_proto.Services().ByName("TenantService").Methods().ByName("GetTenant"),
+			Procedure:  TenantServiceGetTenantProcedure,
 		}
 	})
 	tenantServiceChangeTenantContractSpec = sync.OnceValue(func() connect.Spec {
@@ -135,6 +144,7 @@ type TenantServiceClient interface {
 	// token_use=registration, which carries no tenant context.
 	ClaimTenantOwnership(context.Context, *v1.ClaimTenantOwnershipRequest) (*v1.ClaimTenantOwnershipResponse, error)
 	ResolveTenantSubdomain(context.Context, *v1.ResolveTenantSubdomainRequest) (*v1.ResolveTenantSubdomainResponse, error)
+	GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error)
 	ChangeTenantContract(context.Context, *v1.ChangeTenantContractRequest) (*v1.ChangeTenantContractResponse, error)
 	ArchiveTenant(context.Context, *v1.ArchiveTenantRequest) (*v1.ArchiveTenantResponse, error)
 	CreateEvent(context.Context, *v1.CreateEventRequest) (*v1.CreateEventResponse, error)
@@ -162,6 +172,7 @@ type TenantServiceHandler interface {
 	// token_use=registration, which carries no tenant context.
 	ClaimTenantOwnership(context.Context, *v1.ClaimTenantOwnershipRequest) (*v1.ClaimTenantOwnershipResponse, error)
 	ResolveTenantSubdomain(context.Context, *v1.ResolveTenantSubdomainRequest) (*v1.ResolveTenantSubdomainResponse, error)
+	GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error)
 	ChangeTenantContract(context.Context, *v1.ChangeTenantContractRequest) (*v1.ChangeTenantContractResponse, error)
 	ArchiveTenant(context.Context, *v1.ArchiveTenantRequest) (*v1.ArchiveTenantResponse, error)
 	CreateEvent(context.Context, *v1.CreateEventRequest) (*v1.CreateEventResponse, error)
@@ -181,6 +192,7 @@ func RegisterTenantServiceHandler(server *connect.Server, svc TenantServiceHandl
 		connect.Method{Spec: tenantServiceStartTenantRegistrationSpec(), Handler: adapter.startTenantRegistration},
 		connect.Method{Spec: tenantServiceClaimTenantOwnershipSpec(), Handler: adapter.claimTenantOwnership},
 		connect.Method{Spec: tenantServiceResolveTenantSubdomainSpec(), Handler: adapter.resolveTenantSubdomain},
+		connect.Method{Spec: tenantServiceGetTenantSpec(), Handler: adapter.getTenant},
 		connect.Method{Spec: tenantServiceChangeTenantContractSpec(), Handler: adapter.changeTenantContract},
 		connect.Method{Spec: tenantServiceArchiveTenantSpec(), Handler: adapter.archiveTenant},
 		connect.Method{Spec: tenantServiceCreateEventSpec(), Handler: adapter.createEvent},
@@ -204,6 +216,10 @@ func (UnimplementedTenantServiceHandler) ClaimTenantOwnership(context.Context, *
 
 func (UnimplementedTenantServiceHandler) ResolveTenantSubdomain(context.Context, *v1.ResolveTenantSubdomainRequest) (*v1.ResolveTenantSubdomainResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.tenant.v1.TenantService.ResolveTenantSubdomain is not implemented")
+}
+
+func (UnimplementedTenantServiceHandler) GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.tenant.v1.TenantService.GetTenant is not implemented")
 }
 
 func (UnimplementedTenantServiceHandler) ChangeTenantContract(context.Context, *v1.ChangeTenantContractRequest) (*v1.ChangeTenantContractResponse, error) {
@@ -257,6 +273,14 @@ func (c *tenantServiceClient) ClaimTenantOwnership(ctx context.Context, req *v1.
 func (c *tenantServiceClient) ResolveTenantSubdomain(ctx context.Context, req *v1.ResolveTenantSubdomainRequest) (*v1.ResolveTenantSubdomainResponse, error) {
 	var res v1.ResolveTenantSubdomainResponse
 	if err := c.client.CallUnary(ctx, tenantServiceResolveTenantSubdomainSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tenantServiceClient) GetTenant(ctx context.Context, req *v1.GetTenantRequest) (*v1.GetTenantResponse, error) {
+	var res v1.GetTenantResponse
+	if err := c.client.CallUnary(ctx, tenantServiceGetTenantSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -350,6 +374,18 @@ func (h tenantServiceHandler) resolveTenantSubdomain(ctx context.Context, _ conn
 		return err
 	}
 	res, err := h.svc.ResolveTenantSubdomain(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tenantServiceHandler) getTenant(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetTenantRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetTenant(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -11,6 +11,7 @@ var TenantServicePolicies = authz.Policies{
 	TenantServiceStartTenantRegistrationProcedure: {Level: authz.LevelPublic},
 	TenantServiceClaimTenantOwnershipProcedure:    {Level: authz.LevelAuthenticated, RequiredScopes: []string{"tenant.join"}, TokenUses: []string{"registration"}},
 	TenantServiceResolveTenantSubdomainProcedure:  {Level: authz.LevelPublic},
+	TenantServiceGetTenantProcedure:               {Level: authz.LevelAuthenticated, RequiredScopes: []string{"tenant.read"}, TokenUses: []string{"tenant_access"}},
 	TenantServiceChangeTenantContractProcedure:    {Level: authz.LevelAuthenticated, RequiredScopes: []string{"tenant.write"}, TokenUses: []string{"tenant_access"}},
 	TenantServiceArchiveTenantProcedure:           {Level: authz.LevelAuthenticated, RequiredScopes: []string{"tenant.write"}, TokenUses: []string{"tenant_access"}},
 	TenantServiceCreateEventProcedure:             {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.manage"}, TokenUses: []string{"tenant_access"}},

@@ -420,6 +420,11 @@ func TestEveryHandlerHidesInternalErrorDetail(t *testing.T) {
 
 			return err
 		},
+		"GetTenant": func() error {
+			_, err := service.GetTenant(ctx, &tenantv1.GetTenantRequest{TenantId: tenant.PublicID()})
+
+			return err
+		},
 		"ResolveTenantSubdomain": func() error {
 			_, err := service.ResolveTenantSubdomain(ctx, &tenantv1.ResolveTenantSubdomainRequest{Subdomain: "acme"})
 

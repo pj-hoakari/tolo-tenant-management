@@ -30,6 +30,13 @@ service TenantService {
   rpc ResolveTenantSubdomain(ResolveTenantSubdomainRequest) returns (ResolveTenantSubdomainResponse) {
     option (authz.v1.auth_policy) = { level: AUTH_LEVEL_PUBLIC };
   }
+  rpc GetTenant(GetTenantRequest) returns (GetTenantResponse) {
+    option (authz.v1.auth_policy) = {
+      level: AUTH_LEVEL_AUTHENTICATED
+      required_scopes: "tenant.read"
+      token_uses: "tenant_access"
+    };
+  }
   rpc ChangeTenantContract(ChangeTenantContractRequest) returns (ChangeTenantContractResponse) {
     option (authz.v1.auth_policy) = {
       level: AUTH_LEVEL_AUTHENTICATED
@@ -146,6 +153,9 @@ message ChangeTenantContractRequest {
   string contract_plan = 2;
 }
 message ChangeTenantContractResponse { Tenant tenant = 1; }
+
+message GetTenantRequest { string tenant_id = 1; }
+message GetTenantResponse { Tenant tenant = 1; }
 
 message ArchiveTenantRequest { string tenant_id = 1; }
 message ArchiveTenantResponse { Tenant tenant = 1; }

@@ -121,6 +121,15 @@ func (s *Service) ClaimTenantOwnership(ctx context.Context, req *tenantv1.ClaimT
 	return &tenantv1.ClaimTenantOwnershipResponse{Tenant: tenantProto(tenant)}, nil
 }
 
+func (s *Service) GetTenant(ctx context.Context, req *tenantv1.GetTenantRequest) (*tenantv1.GetTenantResponse, error) {
+	tenant, err := s.tenantService.GetTenant(ctx, req.GetTenantId())
+	if err != nil {
+		return nil, clientErrors.For(ctx, err)
+	}
+
+	return &tenantv1.GetTenantResponse{Tenant: tenantProto(tenant)}, nil
+}
+
 func (s *Service) ResolveTenantSubdomain(ctx context.Context, req *tenantv1.ResolveTenantSubdomainRequest) (*tenantv1.ResolveTenantSubdomainResponse, error) {
 	tenantID, err := s.tenantService.ResolveTenantSubdomain(ctx, req.GetSubdomain())
 	if err != nil {

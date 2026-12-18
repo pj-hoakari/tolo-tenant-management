@@ -101,6 +101,10 @@ type ClaimTenantOwnershipUseCase interface {
 	ClaimTenantOwnership(context.Context, ClaimTenantOwnershipInput) (domain.Tenant, error)
 }
 
+type GetTenantUseCase interface {
+	GetTenant(context.Context, string) (domain.Tenant, error)
+}
+
 type ResolveTenantSubdomainUseCase interface {
 	ResolveTenantSubdomain(context.Context, string) (string, error)
 }
@@ -158,6 +162,7 @@ type TenantUseCases interface {
 	StartTenantRegistrationUseCase
 	ClaimTenantOwnershipUseCase
 	ResolveTenantSubdomainUseCase
+	GetTenantUseCase
 	ChangeTenantContractUseCase
 	ArchiveTenantUseCase
 	CreateEventUseCase
@@ -305,6 +310,10 @@ func (s *TenantService) ClaimTenantOwnership(ctx context.Context, input ClaimTen
 	}
 
 	return owned, nil
+}
+
+func (s *TenantService) GetTenant(ctx context.Context, tenantPublicID string) (domain.Tenant, error) {
+	return s.resolveTenant(ctx, tenantPublicID)
 }
 
 func (s *TenantService) ResolveTenantSubdomain(ctx context.Context, subdomain string) (string, error) {
