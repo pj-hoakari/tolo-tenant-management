@@ -718,6 +718,94 @@ func (x *ChangeTenantContractResponse) GetTenant() *Tenant {
 	return nil
 }
 
+type GetTenantRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      string                 `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTenantRequest) Reset() {
+	*x = GetTenantRequest{}
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTenantRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTenantRequest) ProtoMessage() {}
+
+func (x *GetTenantRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTenantRequest.ProtoReflect.Descriptor instead.
+func (*GetTenantRequest) Descriptor() ([]byte, []int) {
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetTenantRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+type GetTenantResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tenant        *Tenant                `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTenantResponse) Reset() {
+	*x = GetTenantResponse{}
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTenantResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTenantResponse) ProtoMessage() {}
+
+func (x *GetTenantResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTenantResponse.ProtoReflect.Descriptor instead.
+func (*GetTenantResponse) Descriptor() ([]byte, []int) {
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetTenantResponse) GetTenant() *Tenant {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
 type ArchiveTenantRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TenantId      string                 `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
@@ -727,7 +815,7 @@ type ArchiveTenantRequest struct {
 
 func (x *ArchiveTenantRequest) Reset() {
 	*x = ArchiveTenantRequest{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[10]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -739,7 +827,7 @@ func (x *ArchiveTenantRequest) String() string {
 func (*ArchiveTenantRequest) ProtoMessage() {}
 
 func (x *ArchiveTenantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[10]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -752,7 +840,7 @@ func (x *ArchiveTenantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveTenantRequest.ProtoReflect.Descriptor instead.
 func (*ArchiveTenantRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{10}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ArchiveTenantRequest) GetTenantId() string {
@@ -771,7 +859,7 @@ type ArchiveTenantResponse struct {
 
 func (x *ArchiveTenantResponse) Reset() {
 	*x = ArchiveTenantResponse{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[11]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -783,7 +871,7 @@ func (x *ArchiveTenantResponse) String() string {
 func (*ArchiveTenantResponse) ProtoMessage() {}
 
 func (x *ArchiveTenantResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[11]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -796,7 +884,7 @@ func (x *ArchiveTenantResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveTenantResponse.ProtoReflect.Descriptor instead.
 func (*ArchiveTenantResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{11}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ArchiveTenantResponse) GetTenant() *Tenant {
@@ -819,7 +907,7 @@ type CreateEventRequest struct {
 
 func (x *CreateEventRequest) Reset() {
 	*x = CreateEventRequest{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[12]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -831,7 +919,7 @@ func (x *CreateEventRequest) String() string {
 func (*CreateEventRequest) ProtoMessage() {}
 
 func (x *CreateEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[12]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -844,7 +932,7 @@ func (x *CreateEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateEventRequest.ProtoReflect.Descriptor instead.
 func (*CreateEventRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{12}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateEventRequest) GetTenantId() string {
@@ -891,7 +979,7 @@ type CreateEventResponse struct {
 
 func (x *CreateEventResponse) Reset() {
 	*x = CreateEventResponse{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[13]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -903,7 +991,7 @@ func (x *CreateEventResponse) String() string {
 func (*CreateEventResponse) ProtoMessage() {}
 
 func (x *CreateEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[13]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -916,7 +1004,7 @@ func (x *CreateEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateEventResponse.ProtoReflect.Descriptor instead.
 func (*CreateEventResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{13}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateEventResponse) GetEvent() *Event {
@@ -936,7 +1024,7 @@ type TransitionEventStatusRequest struct {
 
 func (x *TransitionEventStatusRequest) Reset() {
 	*x = TransitionEventStatusRequest{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[14]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -948,7 +1036,7 @@ func (x *TransitionEventStatusRequest) String() string {
 func (*TransitionEventStatusRequest) ProtoMessage() {}
 
 func (x *TransitionEventStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[14]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -961,7 +1049,7 @@ func (x *TransitionEventStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransitionEventStatusRequest.ProtoReflect.Descriptor instead.
 func (*TransitionEventStatusRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{14}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *TransitionEventStatusRequest) GetEventId() string {
@@ -987,7 +1075,7 @@ type TransitionEventStatusResponse struct {
 
 func (x *TransitionEventStatusResponse) Reset() {
 	*x = TransitionEventStatusResponse{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[15]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -999,7 +1087,7 @@ func (x *TransitionEventStatusResponse) String() string {
 func (*TransitionEventStatusResponse) ProtoMessage() {}
 
 func (x *TransitionEventStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[15]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1012,7 +1100,7 @@ func (x *TransitionEventStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransitionEventStatusResponse.ProtoReflect.Descriptor instead.
 func (*TransitionEventStatusResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{15}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *TransitionEventStatusResponse) GetEvent() *Event {
@@ -1035,7 +1123,7 @@ type UpdateEventRequest struct {
 
 func (x *UpdateEventRequest) Reset() {
 	*x = UpdateEventRequest{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[16]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1047,7 +1135,7 @@ func (x *UpdateEventRequest) String() string {
 func (*UpdateEventRequest) ProtoMessage() {}
 
 func (x *UpdateEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[16]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1060,7 +1148,7 @@ func (x *UpdateEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateEventRequest.ProtoReflect.Descriptor instead.
 func (*UpdateEventRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{16}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UpdateEventRequest) GetEventId() string {
@@ -1107,7 +1195,7 @@ type UpdateEventResponse struct {
 
 func (x *UpdateEventResponse) Reset() {
 	*x = UpdateEventResponse{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[17]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1119,7 +1207,7 @@ func (x *UpdateEventResponse) String() string {
 func (*UpdateEventResponse) ProtoMessage() {}
 
 func (x *UpdateEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[17]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1132,7 +1220,7 @@ func (x *UpdateEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateEventResponse.ProtoReflect.Descriptor instead.
 func (*UpdateEventResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{17}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UpdateEventResponse) GetEvent() *Event {
@@ -1151,7 +1239,7 @@ type GetEventRequest struct {
 
 func (x *GetEventRequest) Reset() {
 	*x = GetEventRequest{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[18]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1163,7 +1251,7 @@ func (x *GetEventRequest) String() string {
 func (*GetEventRequest) ProtoMessage() {}
 
 func (x *GetEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[18]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1176,7 +1264,7 @@ func (x *GetEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEventRequest.ProtoReflect.Descriptor instead.
 func (*GetEventRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{18}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetEventRequest) GetEventId() string {
@@ -1195,7 +1283,7 @@ type GetEventResponse struct {
 
 func (x *GetEventResponse) Reset() {
 	*x = GetEventResponse{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[19]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1207,7 +1295,7 @@ func (x *GetEventResponse) String() string {
 func (*GetEventResponse) ProtoMessage() {}
 
 func (x *GetEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[19]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1220,7 +1308,7 @@ func (x *GetEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEventResponse.ProtoReflect.Descriptor instead.
 func (*GetEventResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{19}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetEventResponse) GetEvent() *Event {
@@ -1240,7 +1328,7 @@ type ListEventsRequest struct {
 
 func (x *ListEventsRequest) Reset() {
 	*x = ListEventsRequest{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[20]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1252,7 +1340,7 @@ func (x *ListEventsRequest) String() string {
 func (*ListEventsRequest) ProtoMessage() {}
 
 func (x *ListEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[20]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1265,7 +1353,7 @@ func (x *ListEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListEventsRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{20}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListEventsRequest) GetTenantId() string {
@@ -1291,7 +1379,7 @@ type ListEventsResponse struct {
 
 func (x *ListEventsResponse) Reset() {
 	*x = ListEventsResponse{}
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[21]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1303,7 +1391,7 @@ func (x *ListEventsResponse) String() string {
 func (*ListEventsResponse) ProtoMessage() {}
 
 func (x *ListEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[21]
+	mi := &file_tolo_tenant_v1_tenant_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1316,7 +1404,7 @@ func (x *ListEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListEventsResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{21}
+	return file_tolo_tenant_v1_tenant_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListEventsResponse) GetEvents() []*Event {
@@ -1370,6 +1458,10 @@ const file_tolo_tenant_v1_tenant_proto_rawDesc = "" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12#\n" +
 	"\rcontract_plan\x18\x02 \x01(\tR\fcontractPlan\"N\n" +
 	"\x1cChangeTenantContractResponse\x12.\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x16.tolo.tenant.v1.TenantR\x06tenant\"/\n" +
+	"\x10GetTenantRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\tR\btenantId\"C\n" +
+	"\x11GetTenantResponse\x12.\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x16.tolo.tenant.v1.TenantR\x06tenant\"3\n" +
 	"\x14ArchiveTenantRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\"G\n" +
@@ -1417,12 +1509,12 @@ const file_tolo_tenant_v1_tenant_proto_rawDesc = "" +
 	"\x11EVENT_STATUS_OPEN\x10\x02\x12\x17\n" +
 	"\x13EVENT_STATUS_LOCKED\x10\x03\x12\x17\n" +
 	"\x13EVENT_STATUS_CLOSED\x10\x04\x12\x19\n" +
-	"\x15EVENT_STATUS_ARCHIVED\x10\x052\xb2\n" +
-	"\n" +
+	"\x15EVENT_STATUS_ARCHIVED\x10\x052\xa8\v\n" +
 	"\rTenantService\x12\x82\x01\n" +
 	"\x17StartTenantRegistration\x12..tolo.tenant.v1.StartTenantRegistrationRequest\x1a/.tolo.tenant.v1.StartTenantRegistrationResponse\"\x06\x8a\xb5\x18\x02\b\x01\x12\x94\x01\n" +
 	"\x14ClaimTenantOwnership\x12+.tolo.tenant.v1.ClaimTenantOwnershipRequest\x1a,.tolo.tenant.v1.ClaimTenantOwnershipResponse\"!\x8a\xb5\x18\x1d\b\x02\x12\vtenant.join\x1a\fregistration\x12\x7f\n" +
-	"\x16ResolveTenantSubdomain\x12-.tolo.tenant.v1.ResolveTenantSubdomainRequest\x1a..tolo.tenant.v1.ResolveTenantSubdomainResponse\"\x06\x8a\xb5\x18\x02\b\x01\x12\x96\x01\n" +
+	"\x16ResolveTenantSubdomain\x12-.tolo.tenant.v1.ResolveTenantSubdomainRequest\x1a..tolo.tenant.v1.ResolveTenantSubdomainResponse\"\x06\x8a\xb5\x18\x02\b\x01\x12t\n" +
+	"\tGetTenant\x12 .tolo.tenant.v1.GetTenantRequest\x1a!.tolo.tenant.v1.GetTenantResponse\"\"\x8a\xb5\x18\x1e\b\x02\x12\vtenant.read\x1a\rtenant_access\x12\x96\x01\n" +
 	"\x14ChangeTenantContract\x12+.tolo.tenant.v1.ChangeTenantContractRequest\x1a,.tolo.tenant.v1.ChangeTenantContractResponse\"#\x8a\xb5\x18\x1f\b\x02\x12\ftenant.write\x1a\rtenant_access\x12\x81\x01\n" +
 	"\rArchiveTenant\x12$.tolo.tenant.v1.ArchiveTenantRequest\x1a%.tolo.tenant.v1.ArchiveTenantResponse\"#\x8a\xb5\x18\x1f\b\x02\x12\ftenant.write\x1a\rtenant_access\x12|\n" +
 	"\vCreateEvent\x12\".tolo.tenant.v1.CreateEventRequest\x1a#.tolo.tenant.v1.CreateEventResponse\"$\x8a\xb5\x18 \b\x02\x12\revents.manage\x1a\rtenant_access\x12\x9a\x01\n" +
@@ -1446,7 +1538,7 @@ func file_tolo_tenant_v1_tenant_proto_rawDescGZIP() []byte {
 }
 
 var file_tolo_tenant_v1_tenant_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_tolo_tenant_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_tolo_tenant_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_tolo_tenant_v1_tenant_proto_goTypes = []any{
 	(TenantOwnershipState)(0),               // 0: tolo.tenant.v1.TenantOwnershipState
 	(EventStatus)(0),                        // 1: tolo.tenant.v1.EventStatus
@@ -1460,65 +1552,70 @@ var file_tolo_tenant_v1_tenant_proto_goTypes = []any{
 	(*ResolveTenantSubdomainResponse)(nil),  // 9: tolo.tenant.v1.ResolveTenantSubdomainResponse
 	(*ChangeTenantContractRequest)(nil),     // 10: tolo.tenant.v1.ChangeTenantContractRequest
 	(*ChangeTenantContractResponse)(nil),    // 11: tolo.tenant.v1.ChangeTenantContractResponse
-	(*ArchiveTenantRequest)(nil),            // 12: tolo.tenant.v1.ArchiveTenantRequest
-	(*ArchiveTenantResponse)(nil),           // 13: tolo.tenant.v1.ArchiveTenantResponse
-	(*CreateEventRequest)(nil),              // 14: tolo.tenant.v1.CreateEventRequest
-	(*CreateEventResponse)(nil),             // 15: tolo.tenant.v1.CreateEventResponse
-	(*TransitionEventStatusRequest)(nil),    // 16: tolo.tenant.v1.TransitionEventStatusRequest
-	(*TransitionEventStatusResponse)(nil),   // 17: tolo.tenant.v1.TransitionEventStatusResponse
-	(*UpdateEventRequest)(nil),              // 18: tolo.tenant.v1.UpdateEventRequest
-	(*UpdateEventResponse)(nil),             // 19: tolo.tenant.v1.UpdateEventResponse
-	(*GetEventRequest)(nil),                 // 20: tolo.tenant.v1.GetEventRequest
-	(*GetEventResponse)(nil),                // 21: tolo.tenant.v1.GetEventResponse
-	(*ListEventsRequest)(nil),               // 22: tolo.tenant.v1.ListEventsRequest
-	(*ListEventsResponse)(nil),              // 23: tolo.tenant.v1.ListEventsResponse
-	(*timestamppb.Timestamp)(nil),           // 24: google.protobuf.Timestamp
+	(*GetTenantRequest)(nil),                // 12: tolo.tenant.v1.GetTenantRequest
+	(*GetTenantResponse)(nil),               // 13: tolo.tenant.v1.GetTenantResponse
+	(*ArchiveTenantRequest)(nil),            // 14: tolo.tenant.v1.ArchiveTenantRequest
+	(*ArchiveTenantResponse)(nil),           // 15: tolo.tenant.v1.ArchiveTenantResponse
+	(*CreateEventRequest)(nil),              // 16: tolo.tenant.v1.CreateEventRequest
+	(*CreateEventResponse)(nil),             // 17: tolo.tenant.v1.CreateEventResponse
+	(*TransitionEventStatusRequest)(nil),    // 18: tolo.tenant.v1.TransitionEventStatusRequest
+	(*TransitionEventStatusResponse)(nil),   // 19: tolo.tenant.v1.TransitionEventStatusResponse
+	(*UpdateEventRequest)(nil),              // 20: tolo.tenant.v1.UpdateEventRequest
+	(*UpdateEventResponse)(nil),             // 21: tolo.tenant.v1.UpdateEventResponse
+	(*GetEventRequest)(nil),                 // 22: tolo.tenant.v1.GetEventRequest
+	(*GetEventResponse)(nil),                // 23: tolo.tenant.v1.GetEventResponse
+	(*ListEventsRequest)(nil),               // 24: tolo.tenant.v1.ListEventsRequest
+	(*ListEventsResponse)(nil),              // 25: tolo.tenant.v1.ListEventsResponse
+	(*timestamppb.Timestamp)(nil),           // 26: google.protobuf.Timestamp
 }
 var file_tolo_tenant_v1_tenant_proto_depIdxs = []int32{
 	0,  // 0: tolo.tenant.v1.Tenant.ownership_state:type_name -> tolo.tenant.v1.TenantOwnershipState
 	1,  // 1: tolo.tenant.v1.Event.status:type_name -> tolo.tenant.v1.EventStatus
-	24, // 2: tolo.tenant.v1.Event.starts_at:type_name -> google.protobuf.Timestamp
-	24, // 3: tolo.tenant.v1.Event.ends_at:type_name -> google.protobuf.Timestamp
+	26, // 2: tolo.tenant.v1.Event.starts_at:type_name -> google.protobuf.Timestamp
+	26, // 3: tolo.tenant.v1.Event.ends_at:type_name -> google.protobuf.Timestamp
 	2,  // 4: tolo.tenant.v1.StartTenantRegistrationResponse.tenant:type_name -> tolo.tenant.v1.Tenant
-	24, // 5: tolo.tenant.v1.StartTenantRegistrationResponse.expires_at:type_name -> google.protobuf.Timestamp
+	26, // 5: tolo.tenant.v1.StartTenantRegistrationResponse.expires_at:type_name -> google.protobuf.Timestamp
 	2,  // 6: tolo.tenant.v1.ClaimTenantOwnershipResponse.tenant:type_name -> tolo.tenant.v1.Tenant
 	2,  // 7: tolo.tenant.v1.ChangeTenantContractResponse.tenant:type_name -> tolo.tenant.v1.Tenant
-	2,  // 8: tolo.tenant.v1.ArchiveTenantResponse.tenant:type_name -> tolo.tenant.v1.Tenant
-	24, // 9: tolo.tenant.v1.CreateEventRequest.starts_at:type_name -> google.protobuf.Timestamp
-	24, // 10: tolo.tenant.v1.CreateEventRequest.ends_at:type_name -> google.protobuf.Timestamp
-	3,  // 11: tolo.tenant.v1.CreateEventResponse.event:type_name -> tolo.tenant.v1.Event
-	1,  // 12: tolo.tenant.v1.TransitionEventStatusRequest.to:type_name -> tolo.tenant.v1.EventStatus
-	3,  // 13: tolo.tenant.v1.TransitionEventStatusResponse.event:type_name -> tolo.tenant.v1.Event
-	24, // 14: tolo.tenant.v1.UpdateEventRequest.starts_at:type_name -> google.protobuf.Timestamp
-	24, // 15: tolo.tenant.v1.UpdateEventRequest.ends_at:type_name -> google.protobuf.Timestamp
-	3,  // 16: tolo.tenant.v1.UpdateEventResponse.event:type_name -> tolo.tenant.v1.Event
-	3,  // 17: tolo.tenant.v1.GetEventResponse.event:type_name -> tolo.tenant.v1.Event
-	3,  // 18: tolo.tenant.v1.ListEventsResponse.events:type_name -> tolo.tenant.v1.Event
-	4,  // 19: tolo.tenant.v1.TenantService.StartTenantRegistration:input_type -> tolo.tenant.v1.StartTenantRegistrationRequest
-	6,  // 20: tolo.tenant.v1.TenantService.ClaimTenantOwnership:input_type -> tolo.tenant.v1.ClaimTenantOwnershipRequest
-	8,  // 21: tolo.tenant.v1.TenantService.ResolveTenantSubdomain:input_type -> tolo.tenant.v1.ResolveTenantSubdomainRequest
-	10, // 22: tolo.tenant.v1.TenantService.ChangeTenantContract:input_type -> tolo.tenant.v1.ChangeTenantContractRequest
-	12, // 23: tolo.tenant.v1.TenantService.ArchiveTenant:input_type -> tolo.tenant.v1.ArchiveTenantRequest
-	14, // 24: tolo.tenant.v1.TenantService.CreateEvent:input_type -> tolo.tenant.v1.CreateEventRequest
-	16, // 25: tolo.tenant.v1.TenantService.TransitionEventStatus:input_type -> tolo.tenant.v1.TransitionEventStatusRequest
-	18, // 26: tolo.tenant.v1.TenantService.UpdateEvent:input_type -> tolo.tenant.v1.UpdateEventRequest
-	20, // 27: tolo.tenant.v1.TenantService.GetEvent:input_type -> tolo.tenant.v1.GetEventRequest
-	22, // 28: tolo.tenant.v1.TenantService.ListEvents:input_type -> tolo.tenant.v1.ListEventsRequest
-	5,  // 29: tolo.tenant.v1.TenantService.StartTenantRegistration:output_type -> tolo.tenant.v1.StartTenantRegistrationResponse
-	7,  // 30: tolo.tenant.v1.TenantService.ClaimTenantOwnership:output_type -> tolo.tenant.v1.ClaimTenantOwnershipResponse
-	9,  // 31: tolo.tenant.v1.TenantService.ResolveTenantSubdomain:output_type -> tolo.tenant.v1.ResolveTenantSubdomainResponse
-	11, // 32: tolo.tenant.v1.TenantService.ChangeTenantContract:output_type -> tolo.tenant.v1.ChangeTenantContractResponse
-	13, // 33: tolo.tenant.v1.TenantService.ArchiveTenant:output_type -> tolo.tenant.v1.ArchiveTenantResponse
-	15, // 34: tolo.tenant.v1.TenantService.CreateEvent:output_type -> tolo.tenant.v1.CreateEventResponse
-	17, // 35: tolo.tenant.v1.TenantService.TransitionEventStatus:output_type -> tolo.tenant.v1.TransitionEventStatusResponse
-	19, // 36: tolo.tenant.v1.TenantService.UpdateEvent:output_type -> tolo.tenant.v1.UpdateEventResponse
-	21, // 37: tolo.tenant.v1.TenantService.GetEvent:output_type -> tolo.tenant.v1.GetEventResponse
-	23, // 38: tolo.tenant.v1.TenantService.ListEvents:output_type -> tolo.tenant.v1.ListEventsResponse
-	29, // [29:39] is the sub-list for method output_type
-	19, // [19:29] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	2,  // 8: tolo.tenant.v1.GetTenantResponse.tenant:type_name -> tolo.tenant.v1.Tenant
+	2,  // 9: tolo.tenant.v1.ArchiveTenantResponse.tenant:type_name -> tolo.tenant.v1.Tenant
+	26, // 10: tolo.tenant.v1.CreateEventRequest.starts_at:type_name -> google.protobuf.Timestamp
+	26, // 11: tolo.tenant.v1.CreateEventRequest.ends_at:type_name -> google.protobuf.Timestamp
+	3,  // 12: tolo.tenant.v1.CreateEventResponse.event:type_name -> tolo.tenant.v1.Event
+	1,  // 13: tolo.tenant.v1.TransitionEventStatusRequest.to:type_name -> tolo.tenant.v1.EventStatus
+	3,  // 14: tolo.tenant.v1.TransitionEventStatusResponse.event:type_name -> tolo.tenant.v1.Event
+	26, // 15: tolo.tenant.v1.UpdateEventRequest.starts_at:type_name -> google.protobuf.Timestamp
+	26, // 16: tolo.tenant.v1.UpdateEventRequest.ends_at:type_name -> google.protobuf.Timestamp
+	3,  // 17: tolo.tenant.v1.UpdateEventResponse.event:type_name -> tolo.tenant.v1.Event
+	3,  // 18: tolo.tenant.v1.GetEventResponse.event:type_name -> tolo.tenant.v1.Event
+	3,  // 19: tolo.tenant.v1.ListEventsResponse.events:type_name -> tolo.tenant.v1.Event
+	4,  // 20: tolo.tenant.v1.TenantService.StartTenantRegistration:input_type -> tolo.tenant.v1.StartTenantRegistrationRequest
+	6,  // 21: tolo.tenant.v1.TenantService.ClaimTenantOwnership:input_type -> tolo.tenant.v1.ClaimTenantOwnershipRequest
+	8,  // 22: tolo.tenant.v1.TenantService.ResolveTenantSubdomain:input_type -> tolo.tenant.v1.ResolveTenantSubdomainRequest
+	12, // 23: tolo.tenant.v1.TenantService.GetTenant:input_type -> tolo.tenant.v1.GetTenantRequest
+	10, // 24: tolo.tenant.v1.TenantService.ChangeTenantContract:input_type -> tolo.tenant.v1.ChangeTenantContractRequest
+	14, // 25: tolo.tenant.v1.TenantService.ArchiveTenant:input_type -> tolo.tenant.v1.ArchiveTenantRequest
+	16, // 26: tolo.tenant.v1.TenantService.CreateEvent:input_type -> tolo.tenant.v1.CreateEventRequest
+	18, // 27: tolo.tenant.v1.TenantService.TransitionEventStatus:input_type -> tolo.tenant.v1.TransitionEventStatusRequest
+	20, // 28: tolo.tenant.v1.TenantService.UpdateEvent:input_type -> tolo.tenant.v1.UpdateEventRequest
+	22, // 29: tolo.tenant.v1.TenantService.GetEvent:input_type -> tolo.tenant.v1.GetEventRequest
+	24, // 30: tolo.tenant.v1.TenantService.ListEvents:input_type -> tolo.tenant.v1.ListEventsRequest
+	5,  // 31: tolo.tenant.v1.TenantService.StartTenantRegistration:output_type -> tolo.tenant.v1.StartTenantRegistrationResponse
+	7,  // 32: tolo.tenant.v1.TenantService.ClaimTenantOwnership:output_type -> tolo.tenant.v1.ClaimTenantOwnershipResponse
+	9,  // 33: tolo.tenant.v1.TenantService.ResolveTenantSubdomain:output_type -> tolo.tenant.v1.ResolveTenantSubdomainResponse
+	13, // 34: tolo.tenant.v1.TenantService.GetTenant:output_type -> tolo.tenant.v1.GetTenantResponse
+	11, // 35: tolo.tenant.v1.TenantService.ChangeTenantContract:output_type -> tolo.tenant.v1.ChangeTenantContractResponse
+	15, // 36: tolo.tenant.v1.TenantService.ArchiveTenant:output_type -> tolo.tenant.v1.ArchiveTenantResponse
+	17, // 37: tolo.tenant.v1.TenantService.CreateEvent:output_type -> tolo.tenant.v1.CreateEventResponse
+	19, // 38: tolo.tenant.v1.TenantService.TransitionEventStatus:output_type -> tolo.tenant.v1.TransitionEventStatusResponse
+	21, // 39: tolo.tenant.v1.TenantService.UpdateEvent:output_type -> tolo.tenant.v1.UpdateEventResponse
+	23, // 40: tolo.tenant.v1.TenantService.GetEvent:output_type -> tolo.tenant.v1.GetEventResponse
+	25, // 41: tolo.tenant.v1.TenantService.ListEvents:output_type -> tolo.tenant.v1.ListEventsResponse
+	31, // [31:42] is the sub-list for method output_type
+	20, // [20:31] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_tolo_tenant_v1_tenant_proto_init() }
@@ -1532,7 +1629,7 @@ func file_tolo_tenant_v1_tenant_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tolo_tenant_v1_tenant_proto_rawDesc), len(file_tolo_tenant_v1_tenant_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   22,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -303,6 +303,70 @@ func TestResolveTenantSubdomainOverTransport(t *testing.T) {
 	})
 }
 
+func TestGetTenantOverTransport(t *testing.T) {
+	p := newProcess(t)
+	tenant := p.createTenant(t, "0123456789abcdef", "Get Host")
+	other := p.createTenant(t, "fedcba9876543210", "Other Tenant")
+	p.addTenantMember(t, tenant.ID(), callerSubject, relationdomain.RoleOwner)
+
+	get := func(token, tenantID string) (*tenantv1.Tenant, error) {
+		res, err := p.tenantClient.GetTenant(authorized(context.Background(), token), &tenantv1.GetTenantRequest{TenantId: tenantID})
+
+		return res.GetTenant(), err
+	}
+
+	t.Run("returns the tenant with tenant.read alone", func(t *testing.T) {
+		got, err := get(p.mintTenantAccessTokenWithScope(t, tenant.PublicID(), "tenant.read"), tenant.PublicID())
+		if err != nil {
+			t.Fatalf("GetTenant() error = %v", err)
+		}
+
+		if got.GetTenantId() != tenant.PublicID() || got.GetName() != "Get Host" {
+			t.Errorf("GetTenant() = (%q, %q), want (%q, %q)", got.GetTenantId(), got.GetName(), tenant.PublicID(), "Get Host")
+		}
+	})
+
+	for _, tt := range []struct {
+		name     string
+		token    func(t *testing.T) string
+		tenantID string
+		want     connectrpc.Code
+	}{
+		{name: "a token without tenant.read", token: func(t *testing.T) string {
+			return p.mintTenantAccessTokenWithScope(t, tenant.PublicID(), "events.read")
+		}, tenantID: tenant.PublicID(), want: connectrpc.CodePermissionDenied},
+		{name: "another tenant", token: func(t *testing.T) string {
+			return p.mintTenantAccessToken(t, tenant.PublicID())
+		}, tenantID: other.PublicID(), want: connectrpc.CodePermissionDenied},
+		{name: "an empty tenant ID", token: func(t *testing.T) string {
+			return p.mintTenantAccessToken(t, tenant.PublicID())
+		}, tenantID: "", want: connectrpc.CodeInvalidArgument},
+	} {
+		t.Run("answers "+tt.name+" with "+tt.want.String(), func(t *testing.T) {
+			_, err := get(tt.token(t), tt.tenantID)
+			if got := connectrpc.CodeOf(err); got != tt.want {
+				t.Fatalf("GetTenant() error code = %v, want %v", got, tt.want)
+			}
+		})
+	}
+
+	t.Run("keeps returning the tenant after it is archived", func(t *testing.T) {
+		token := p.mintTenantAccessToken(t, tenant.PublicID())
+		if _, err := p.archiveTenant(tenant.PublicID(), token); err != nil {
+			t.Fatalf("ArchiveTenant() error = %v", err)
+		}
+
+		got, err := get(token, tenant.PublicID())
+		if err != nil {
+			t.Fatalf("GetTenant() error = %v", err)
+		}
+
+		if !got.GetArchived() {
+			t.Errorf("Tenant.Archived = false, want true")
+		}
+	})
+}
+
 // TestClaimTenantOwnershipOverTransportRejectsMissingScope checks that a
 // procedure whose policy names its own token_uses still has its required
 // scopes enforced: the credential is of the accepted class (registration), but

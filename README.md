@@ -188,6 +188,7 @@ proto の `tenant_id`／`event_id` はいずれも公開 ID（ランダムな 16
 | StartTenantRegistration | `TenantService` | 未認証（`AUTH_LEVEL_PUBLIC`） | なし | なし |
 | ClaimTenantOwnership | `TenantService` | 認証済み | `registration` | `tenant.join` |
 | ResolveTenantSubdomain | `TenantService` | 未認証（`AUTH_LEVEL_PUBLIC`） | なし | なし |
+| GetTenant | `TenantService` | 認証済み | `tenant_access` | `tenant.read` |
 | ChangeTenantContract、ArchiveTenant | `TenantService` | 認証済み | `tenant_access` | `tenant.write` |
 | CreateEvent、TransitionEventStatus | `TenantService` | 認証済み | `tenant_access` | `events.manage` |
 | ListEvents | `TenantService` | 認証済み | `tenant_access` | `events.read` |
@@ -253,12 +254,16 @@ Web はこれでホスト名からテナントを決める。
 アーカイブ済みのテナントも返し、テナント名、所有状態、アーカイブの有無は返さない。
 空の名前は `invalid_argument`、どのテナントも持たない名前（規則に合わない名前を含む）は `not_found` を返す。
 
+`GetTenant` は `tenant_access` の内部 JWT と scope `tenant.read` を要求し、JWT の `tenant_id` と一致するテナントを返す。
+管理 UI はこれでテナント名を表示する。
+アーカイブ済みのテナントも返す。
+
 ### 契約変更とアーカイブ
 
 `ChangeTenantContract` と `ArchiveTenant` はいずれも `tenant_access` の内部 JWT と scope `tenant.write` を要求する。
 `ChangeTenantContract` は契約プランを変更し、`contract_plan` の欠落は `invalid_argument` で拒否する。
 `ArchiveTenant` は論理削除で、テナントは識別子、名前、サブドメイン名、イベント（状態は変えない）、所属をそのまま保持する。
-アーカイブ後はそのテナント配下の書き込み RPC を `failed_precondition` で拒否し、参照（`GetEvent`、`ListEvents`、`ListMemberships`）はそのまま利用できる。
+アーカイブ後はそのテナント配下の書き込み RPC を `failed_precondition` で拒否し、参照（`GetTenant`、`GetEvent`、`ListEvents`、`ListMemberships`）はそのまま利用できる。
 
 どちらの RPC も、JWT の scope 検証に加えて呼び出し元の現在権限を確認する（「管理系書き込みの現在権限確認」）。
 `pending_owner` のテナントへの操作は `failed_precondition`、存在しないテナントは `not_found` で拒否する。
