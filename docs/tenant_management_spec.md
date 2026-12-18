@@ -17,6 +17,7 @@ package: `tolo.tenant.v1`（テナント）、`tolo.relation.v1`（関係参照�
 | StartTenantRegistration | テナント（顧客組織）を未認証で仮作成し、所有権取得トークンを一度だけ返す | 管理 UI | 未認証（Service Gatewayの公開経路） | （仮登録。外部イベントなし） |
 | ClaimTenantOwnership | 仮テナントの所有権を取得し、認証済みユーザーをオーナーとして登録する。テナントのサブドメイン名とオーナーの表示名を確定する | 管理 UI | `registration` + tenant.join（テナント文脈を持たない最小トークン。Auth（IdP）） | TenantRegistered |
 | ResolveTenantSubdomain | サブドメイン名からテナントの公開 ID を引く。Web がホスト名からテナントを決めるために使う | 管理 UI、ゲスト（いずれも BFF のホスト名の解決） | 未認証（Service Gatewayの公開経路） | （参照のみ） |
+| GetTenant | テナントを公開 ID で参照する。管理 UI がテナント名を表示するために使う | 管理 UI、スタッフアプリ | `tenant_access` + tenant.read | （参照のみ） |
 | ChangeTenantContract | テナントの契約プランを変更する | 管理 UI | `tenant_access` + tenant.write | TenantContractChanged |
 | ArchiveTenant | テナントを論理削除（アーカイブ）する。識別子と配下データは保持 | 管理 UI | `tenant_access` + tenant.write | TenantArchived |
 | CreateEvent | テナント配下にイベント（催事／設置）を新設し、作成者にイベントロールを付ける。名前に加えて会場名、開始時刻、終了時刻を受け付ける | 管理 UI | `tenant_access` + events.manage | EventCreated／EventRoleGranted |
@@ -52,6 +53,7 @@ service TenantService {
   rpc StartTenantRegistration(StartTenantRegistrationRequest) returns (StartTenantRegistrationResponse);
   rpc ClaimTenantOwnership(ClaimTenantOwnershipRequest) returns (Tenant);
   rpc ResolveTenantSubdomain(ResolveTenantSubdomainRequest) returns (ResolveTenantSubdomainResponse);
+  rpc GetTenant(GetTenantRequest) returns (Tenant);
   rpc ChangeTenantContract(ChangeTenantContractRequest) returns (Tenant);
   rpc ArchiveTenant(ArchiveTenantRequest) returns (Tenant);
   rpc CreateEvent(CreateEventRequest) returns (Event);
@@ -119,6 +121,9 @@ message ResolveTenantSubdomainRequest {
   string subdomain = 1;
 }
 message ResolveTenantSubdomainResponse {
+  string tenant_id = 1;
+}
+message GetTenantRequest {
   string tenant_id = 1;
 }
 message ChangeTenantContractRequest {
@@ -292,6 +297,7 @@ message ListMembershipsResponse {
 - `pending_owner` は、ClaimTenantOwnership と期限切れ削除以外の操作を受け付けない
 - `owned` への遷移後は、所有状態を `pending_owner` へ戻さない
 - アーカイブは論理削除であり `GetEvent` は archived でも返す（宙づり参照を生まない）
+- GetTenant は、内部 JWT の `tenant_id` クレームと一致するテナントを返す。アーカイブ済みのテナントも返す（ADR-0175）
 - アーカイブ済みテナント／イベントの扱い: 書き込み系 RPC は `failed_precondition`、参照系は継続
   既存所属は保持し（補足「関係参照」）、archived イベントへの Token Exchange は拒否（Auth（IdP））
 - テナントのアーカイブは配下イベントの状態を変えない
