@@ -18,9 +18,9 @@ const _InvitationState_name = "PendingAcceptedRevoked"
 var _InvitationState_index = [...]uint8{0, 7, 15, 22}
 
 func (i InvitationState) String() string {
-	idx := int(i) - 0
-	if i < 0 || idx >= len(_InvitationState_index)-1 {
+	if i < 0 || i > 2 {
 		return "InvitationState(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
+	idx := uint64(i) - 0
 	return _InvitationState_name[_InvitationState_index[idx]:_InvitationState_index[idx+1]]
 }

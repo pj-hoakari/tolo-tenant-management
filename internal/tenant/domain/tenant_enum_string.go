@@ -18,9 +18,9 @@ const _TenantOwnershipState_name = "unspecifiedpending_ownerowned"
 var _TenantOwnershipState_index = [...]uint8{0, 11, 24, 29}
 
 func (i TenantOwnershipState) String() string {
-	idx := int(i) - 0
-	if i < 0 || idx >= len(_TenantOwnershipState_index)-1 {
+	if i < 0 || i > 2 {
 		return "TenantOwnershipState(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
+	idx := uint64(i) - 0
 	return _TenantOwnershipState_name[_TenantOwnershipState_index[idx]:_TenantOwnershipState_index[idx+1]]
 }
