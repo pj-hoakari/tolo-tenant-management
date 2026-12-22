@@ -19,9 +19,9 @@ const _Role_name = "unspecifiedownerstaffadmin"
 var _Role_index = [...]uint8{0, 11, 16, 21, 26}
 
 func (i Role) String() string {
-	idx := int(i) - 0
-	if i < 0 || idx >= len(_Role_index)-1 {
+	if i < 0 || i > 3 {
 		return "Role(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
+	idx := uint64(i) - 0
 	return _Role_name[_Role_index[idx]:_Role_index[idx+1]]
 }

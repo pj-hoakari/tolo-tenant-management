@@ -21,9 +21,9 @@ const _EventStatus_name = "unspecifieddraftopenlockedclosedarchived"
 var _EventStatus_index = [...]uint8{0, 11, 16, 20, 26, 32, 40}
 
 func (i EventStatus) String() string {
-	idx := int(i) - 0
-	if i < 0 || idx >= len(_EventStatus_index)-1 {
+	if i < 0 || i > 5 {
 		return "EventStatus(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
+	idx := uint64(i) - 0
 	return _EventStatus_name[_EventStatus_index[idx]:_EventStatus_index[idx+1]]
 }
