@@ -1,7 +1,7 @@
 # tolo-tenant-management
 
-テナントとイベントの識別子の正本（`tolo.tenant.v1.TenantService`）と、所属とロールの真実の源である関係参照（`tolo.relation.v1.RelationAdminService`）を、1 つのプロセスで Service Gateway の背後に配信するサービスである。
-仕様の正本は `docs/tenant_management_spec.md` をはじめとする `docs` 配下の文書に置く。
+テナントとイベントを管理する `tolo.tenant.v1.TenantService` と、所属とロール（関係参照）を管理する `tolo.relation.v1.RelationAdminService` を、1 つのプロセスで Service Gateway の背後に提供するサービスである。
+仕様は `docs/tenant_management_spec.md` をはじめとする `docs` 配下の文書で定める。
 
 ## 開発
 
@@ -135,7 +135,7 @@ go tool jwtgen -issuer service-gateway -audience tolo-tenant-management -token-u
 
 Service Gateway が発行した内部 JWT を Authorization ヘッダーで受け付ける。
 サービス側では ES256 の署名、`kid`、`iss`、`aud`、`exp`／`nbf`、`token_use`、scope を検証する。
-検証は `internal-jwt-handling` に委ね、`jwks.Cache`（鍵の取得とキャッシュ）と `verifier.Verifier`（署名とクレームの検証）を、この process が提供するすべてのサービスの認証・認可 interceptor で共有する。
+検証は `internal-jwt-handling` に委ね、`jwks.Cache`（鍵の取得とキャッシュ）と `verifier.Verifier`（署名とクレームの検証）を、このプロセスが提供するすべてのサービスの認証・認可 interceptor で共有する。
 
 ```text
 Authorization: Bearer <Service Gateway 発行の内部 JWT>
@@ -148,7 +148,7 @@ JWKS の取得先は `INTERNAL_JWKS_URL`、`iss`／`aud` の期待値は `INTERN
 すべての試行が失敗した場合は 5 秒間のクールダウンを設け、その間の再取得は試みずに直前のエラーで失敗させる（キャッシュが TTL 内で `kid` が既知であれば、クールダウン中も検証は通る）。
 検証鍵を解決できずに終わった場合（JWKS の取得失敗、クールダウン中）は `unavailable` を返し、未知の `kid`・署名の不正・期限切れのようなトークン側の不備は `unauthenticated` を返す。
 
-クレーム構造の正本は `docs/internal_jwt.md` である。
+クレーム構造は `docs/internal_jwt.md` で定める。
 すべての内部 JWT に `sub`、`client_id`、`jti`、`iat`／`nbf`／`exp`、`token_use`、`txn` を要求し、`token_use` ごとに次を追加で要求する。
 `txn` と `origin_sub` は監査とトレース用で、認可判定には使わない。
 
@@ -171,7 +171,7 @@ proto の `tenant_id`／`event_id` はいずれも公開 ID（ランダムな 16
 
 テナント配下を対象にする RPC（`CreateEvent`、`ListEvents` など）はリクエストの `tenant_id` で対象を指定し、サービスはクレームの `tenant_id` と突合する。
 不一致は `permission_denied`、`tenant_id` の欠落は `invalid_argument` を返す。
-イベントを対象にする RPC（`TransitionEventStatus`）は、読み込んだイベントの所属テナントをクレームと突合する。
+イベントを対象にする RPC（`TransitionEventStatus`、`UpdateEvent`）は、読み込んだイベントの所属テナントをクレームと突合する。
 
 サービス間の参照系 RPC は境界の扱いが異なる。
 `GetEvent` はテナント文脈を持つ `service` トークン（ユーザー起点で `tenant_id` クレームを持つもの）を要求し、クレームがなければ `unauthenticated`、イベントの所属テナントと不一致なら `permission_denied` を返す。
@@ -190,7 +190,7 @@ proto の `tenant_id`／`event_id` はいずれも公開 ID（ランダムな 16
 | ResolveTenantSubdomain | `TenantService` | 未認証（`AUTH_LEVEL_PUBLIC`） | なし | なし |
 | GetTenant | `TenantService` | 認証済み | `tenant_access` | `tenant.read` |
 | ChangeTenantContract、ArchiveTenant | `TenantService` | 認証済み | `tenant_access` | `tenant.write` |
-| CreateEvent、TransitionEventStatus | `TenantService` | 認証済み | `tenant_access` | `events.manage` |
+| CreateEvent、TransitionEventStatus、UpdateEvent | `TenantService` | 認証済み | `tenant_access` | `events.manage` |
 | ListEvents | `TenantService` | 認証済み | `tenant_access` | `events.read` |
 | GetEvent | `TenantService` | 内部（`AUTH_LEVEL_INTERNAL`） | `service` | なし |
 | AddTenantMember | `RelationAdminService` | 内部（`AUTH_LEVEL_INTERNAL`） | `service` | なし |
@@ -207,7 +207,7 @@ proto の `tenant_id`／`event_id` はいずれも公開 ID（ランダムな 16
 関係参照側の 4 RPC は、同じトランザクションの冒頭でテナント単位のアドバイザリロック（`pg_advisory_xact_lock`）を取得して同一テナントの所属書き込みを直列化するため、複数の管理者が互いを同時に剥奪、降格してもデッドロックしない。
 所属が存在しない場合、または現在のロールが `tenant.write` を発行できない場合は `permission_denied` を返す。
 テナント側の `ArchiveTenant` と `ChangeTenantContract` はこの確認を `application.CurrentPermissionChecker` ポートを通じて行い、関係参照側の `Authorizer`（`internal/relation/application/authorizer.go`）がこれを実装する。
-`ListMemberships` をはじめとする参照系 RPC は再確認せず、トークンの scope のみに依存する。
+参照系 RPC は、`ListEvents` を除いて再確認せず、トークンの scope のみに依存する。
 
 ### エラー
 
@@ -275,7 +275,7 @@ Web はこれでホスト名からテナントを決める。
 作成者がテナントに所属していない場合は、イベントを作らずに `failed_precondition` を返す。
 作成と付与は同時に確定するので、作成の直後から `ListMemberships` と所属参照の HTTP API が作成者のイベントロールを返す。
 
-### イベントの状態遷移と一覧
+### イベントの状態遷移、変更、一覧
 
 `TransitionEventStatus` が許容する状態遷移は次の 8 つだけで、自状態への遷移を含むそれ以外はすべて `failed_precondition` で拒否する（`docs/tenant_management_spec.md` の「イベント」）。
 
@@ -293,7 +293,14 @@ Web はこれでホスト名からテナントを決める。
 draft はそのままアーカイブでき、これは作成した draft を破棄する経路である。
 アーカイブからの復元は `archived → closed` のみで、draft へは戻らない。
 
-`ListEvents` はテナント配下のイベントを作成順（内部主キーの UUIDv7 順）に返す。
+`UpdateEvent` は、イベントの名前、会場名、開始時刻、終了時刻をまとめて置き換える。
+要求で省いた会場名と時刻は未設定に戻し、名前を省くと `invalid_argument` を返す。
+アーカイブ済みのイベントは変更できない。
+
+`TransitionEventStatus` と `UpdateEvent` を呼び出せるのは、オーナーと、対象イベントのイベントロールを持つスタッフだけである。
+それ以外は `permission_denied` で拒否する。
+
+`ListEvents` は、オーナーにはテナント配下のすべてのイベントを、スタッフにはイベントロールを持つイベントだけを、作成順（内部主キーの UUIDv7 順）に返す。
 アーカイブ済みイベントは既定では返さず、`include_archived` を指定したときだけ含める。
 返却件数の上限は 1000 件（`repository.MaxListEvents`）で、ページングは設けない。
 
@@ -301,10 +308,10 @@ draft はそのままアーカイブでき、これは作成した draft を破�
 
 ### パッケージ境界とポート
 
-所属とロールの真実の源は `internal/relation` 配下に置き、テナント側（`internal/tenant/domain`、`internal/tenant/application`）とはパッケージを分ける。
+所属とロールは `internal/relation` 配下で管理し、テナント側（`internal/tenant/domain`、`internal/tenant/application`）とはパッケージを分ける。
 テナント側は `internal/relation` を直接参照せず、自身が宣言する `application.MembershipWriter` と `application.CurrentPermissionChecker` の 2 つのポートを通じてのみ関係参照側に到達する。
 `MembershipWriter` は `ClaimTenantOwnership` のオーナー所属の書き込みと、`CreateEvent` が作成者にイベントロールを付けるときに使う。
-`CurrentPermissionChecker` は管理系書き込みの現在権限確認と、`CreateEvent` が作成者の現在のテナントロールを読むときに使う。
+`CurrentPermissionChecker` は管理系書き込みの現在権限確認と、`CreateEvent` が作成者の現在のテナントロールを読むとき、`ListEvents`、`TransitionEventStatus`、`UpdateEvent` が呼び出し元の現在の所属とロールを読むときに使う。
 前者は `internal/relation/infra/db` の所属リポジトリが、後者は `internal/relation/application` の `Authorizer` が実装する。
 所属リポジトリはテナント側と同じ接続プールと context 上のトランザクションを共有するため、オーナー所属と `owned` への遷移は同時に確定する。
 関係参照側は、公開 ID の解決と書き込み可否を決めるテナントの状態（`pending_owner`、アーカイブ済み）の判定のために、テナント側のリポジトリを読み取り専用で参照する。
@@ -436,12 +443,12 @@ Content-Type: application/json
 
 ## 仕様文書
 
-- `docs/tenant_management_spec.md`: 本サービスの入出力仕様。TenantService と RelationAdminService の RPC 一覧と振る舞いの正本
+- `docs/tenant_management_spec.md`: 本サービスの入出力仕様。TenantService と RelationAdminService の RPC 一覧と振る舞いを定める
 - `docs/tenant_context.md`: テナントコンテキストのドメインイベントと RPC の対応
 - `docs/tenant_domain.md`: テナントコンテキストの責務とドメインモデル
 - `docs/auth_context.md`: 認証・認可コンテキストのドメインイベントと入出力の対応
 - `docs/auth_domain.md`: 認証・認可コンテキストの責務とドメインモデル。関係参照が所属とロールを読み書き所有する
-- `docs/internal_jwt.md`: 内部 JWT の構造。`token_use`、scope、公開面の 3 軸とクレームの正本
+- `docs/internal_jwt.md`: 内部 JWT の構造。`token_use`、scope、公開面の 3 軸とクレームを定める
 - `docs/service_gateway.md`: Service Gateway の入出力仕様。外部資格情報の検証と内部 JWT への変換
 - `docs/service_map.md`: サービス間の関係と主要なやり取りの図
 - `docs/service_transport.md`: サービス間経路の到達制御。Cloud Run の ingress と IAM、Compose のネットワーク構成、呼び出し元の識別
