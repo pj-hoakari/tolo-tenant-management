@@ -4,7 +4,7 @@ package: `tolo.tenant.v1`（テナント）、`tolo.relation.v1`（関係参照�
 実現するコンテキスト: tenant_context.md（ドメイン定義 tenant_domain.md）と、auth_context.mdの関係参照（ドメイン定義 auth_domain.md）
 役割: テナントとイベントの識別子の所有、および所属（Membership）とロールの所有（関係参照）
 1つのデプロイ単位が2つの package を実装する。package はコンテキストの公開言語に対応するため統合しない。
-グラフ編集は `GetEvent` で参照整合を取る。
+グラフ編集は `GetEvent` で参照整合を取り、Guest Service は `GetEvent` でイベント名を取得する。
 
 対象外: Auth からの所属・ロール参照 I/F、招待トークンと所有権取得トークンの有効性の照会 I/F、キャッシュパージ通知（Auth と関係参照の間）
 
@@ -23,7 +23,7 @@ package: `tolo.tenant.v1`（テナント）、`tolo.relation.v1`（関係参照�
 | CreateEvent | テナント配下にイベント（催事／設置）を新設し、作成者にイベントロールを付ける。名前に加えて会場名、開始時刻、終了時刻を受け付ける | 管理 UI | `tenant_access` + events.manage | EventCreated／EventRoleGranted |
 | TransitionEventStatus | イベント状態を遷移させる（許容遷移は補足の遷移表）。呼び出せるのはテナントのオーナーと、対象のイベントのイベントロールを持つユーザーに限る | 管理 UI | `tenant_access` + events.manage | EventOpened／EventLocked／EventClosed／EventUnlocked／EventReopened／EventArchived／EventUnarchived |
 | UpdateEvent | イベントの名前、会場名、開始時刻、終了時刻をまとめて置き換える。呼び出せるのはテナントのオーナーと、対象のイベントのイベントロールを持つユーザーに限る | 管理 UI | `tenant_access` + events.manage | EventUpdated |
-| GetEvent | イベントの存在と所属テナントを参照する。存在しない ID へのグラフ作成を防ぐ参照整合の要（関係参照の存在確認はサービス内部で行い RPC を経ない） | グラフ編集 | サービス間（token_use=service。テナント文脈必須） | （参照のみ） |
+| GetEvent | イベントの存在と所属テナントを参照する。存在しない ID へのグラフ作成を防ぐ参照整合の要（関係参照の存在確認はサービス内部で行い RPC を経ない）。Guest Service は、ゲスト用ページに出すイベント名の取得に使う | グラフ編集、Guest Service | サービス間（token_use=service。テナントはクレームかリクエストの `tenant_id` で必須） | （参照のみ） |
 | ListEvents | テナント配下のイベントを一覧する。オーナーにはすべてのイベントを、スタッフにはイベントロールを持つイベントだけを返す | 管理 UI、スタッフアプリ | `tenant_access` + events.read | （参照のみ） |
 
 ### 関係参照（RelationAdminService）
@@ -155,6 +155,7 @@ message UpdateEventRequest {
 }
 message GetEventRequest {
   string event_id = 1;
+  string tenant_id = 2;  // クレームのない呼び出し（マシン起点）では必須
 }
 message ListEventsRequest {
   string tenant_id = 1;
@@ -457,8 +458,10 @@ message ListMembershipsResponse {
 
 サービス間の参照系 RPC は `GetEvent` だけであり、テナント境界を強制する。
 
-- 内部 JWT の `tenant_id` クレームと対象イベントの所属テナントが一致しない場合は `permission_denied` を返し、クレームを持たない内部 JWT（マシン起点の `token_use=service`）では `unauthenticated` を返す
-- 呼び出し元はグラフ編集で、管理 UI 起点のためテナント文脈を必ず持つ
+- 内部 JWT に `tenant_id` クレームがあれば、クレームと対象イベントの所属テナントを比べる。リクエストにも `tenant_id` があれば、クレームとも突合する
+- クレームを持たない内部 JWT（マシン起点の `token_use=service`）では、リクエストの `tenant_id` と対象イベントの所属テナントを比べる（ADR-0182）
+- どの比較でも、一致しなければ `permission_denied` を返す。クレームもリクエストの `tenant_id` もなければ `unauthenticated` を返す
+- 呼び出し元はグラフ編集と Guest Service である。グラフ編集は管理 UI 起点のためクレームを必ず持ち、Guest Service はマシン起点のためリクエストの `tenant_id` で渡す
 
 ### その他
 
