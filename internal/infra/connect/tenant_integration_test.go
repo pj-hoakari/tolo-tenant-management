@@ -920,6 +920,7 @@ func TestGetEventOverTransport(t *testing.T) {
 	}{
 		{name: "rejects tenant_access token", eventID: created.GetEventId(), token: token, want: connectrpc.CodeUnauthenticated},
 		{name: "rejects service token without tenant context that names another tenant", eventID: created.GetEventId(), tenantID: other.PublicID(), token: internalJWTs(t).service, want: connectrpc.CodePermissionDenied},
+		{name: "rejects service token of the event's tenant that names another tenant", eventID: created.GetEventId(), tenantID: other.PublicID(), token: p.mintServiceToken(t, tenant.PublicID()), want: connectrpc.CodePermissionDenied},
 		{name: "rejects service token of another tenant that names the event's tenant", eventID: created.GetEventId(), tenantID: tenant.PublicID(), token: p.mintServiceToken(t, other.PublicID()), want: connectrpc.CodePermissionDenied},
 		{name: "rejects service token without tenant context", eventID: created.GetEventId(), token: internalJWTs(t).service, want: connectrpc.CodeUnauthenticated},
 		{name: "rejects service token of another tenant", eventID: created.GetEventId(), token: p.mintServiceToken(t, other.PublicID()), want: connectrpc.CodePermissionDenied},

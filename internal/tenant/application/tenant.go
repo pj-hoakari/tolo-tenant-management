@@ -574,8 +574,14 @@ func (s *TenantService) GetEvent(ctx context.Context, tenantPublicID, eventPubli
 		return domain.Event{}, ErrEventIDRequired
 	}
 
-	if _, ok := tenantctx.TenantPublicIDFromContext(ctx); ok || tenantPublicID == "" {
+	if tenantPublicID == "" {
 		return s.resolveEvent(ctx, eventPublicID)
+	}
+
+	if _, ok := tenantctx.TenantPublicIDFromContext(ctx); ok {
+		if err := tenantctx.Ensure(ctx, tenantPublicID); err != nil {
+			return domain.Event{}, err
+		}
 	}
 
 	event, err := s.tenantRepository.FindEventByPublicID(ctx, eventPublicID)
