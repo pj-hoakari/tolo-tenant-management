@@ -351,7 +351,7 @@ func TestGetEvent(t *testing.T) {
 
 	ctx := withTenant(context.Background(), event.TenantPublicID())
 
-	found, err := service.GetEvent(ctx, event.PublicID())
+	found, err := service.GetEvent(ctx, "", event.PublicID())
 	if err != nil {
 		t.Fatalf("GetEvent() error = %v", err)
 	}
@@ -384,7 +384,7 @@ func TestGetEventEnforcesTenantBoundary(t *testing.T) {
 			repository.EXPECT().FindEventByPublicID(gomock.Any(), event.PublicID()).Return(event, nil)
 			service := newService(repository)
 
-			if _, err := service.GetEvent(tt.ctx, event.PublicID()); !errors.Is(err, tt.want) {
+			if _, err := service.GetEvent(tt.ctx, "", event.PublicID()); !errors.Is(err, tt.want) {
 				t.Fatalf("GetEvent() error = %v, want %v", err, tt.want)
 			}
 		})

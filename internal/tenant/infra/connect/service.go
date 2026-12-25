@@ -323,7 +323,7 @@ func eventProto(event domain.Event) *tenantv1.Event {
 }
 
 func (s *Service) GetEvent(ctx context.Context, req *tenantv1.GetEventRequest) (*tenantv1.GetEventResponse, error) {
-	event, err := s.tenantService.GetEvent(ctx, req.GetEventId())
+	event, err := s.tenantService.GetEvent(ctx, req.GetTenantId(), req.GetEventId())
 	if err != nil {
 		return nil, clientErrors.For(ctx, err)
 	}

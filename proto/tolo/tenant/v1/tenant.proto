@@ -72,8 +72,9 @@ service TenantService {
       token_uses: "tenant_access"
     };
   }
-  // GetEvent is the referential-integrity read used by Graph Authoring. It
-  // requires token_use=service with tenant context.
+  // GetEvent is the read used by Graph Authoring and Guest Service. It requires
+  // token_use=service with tenant context: the token's tenant_id claim, or the
+  // request's tenant_id when the token carries no claim.
   rpc GetEvent(GetEventRequest) returns (GetEventResponse) {
     option (authz.v1.auth_policy) = { level: AUTH_LEVEL_INTERNAL };
   }
@@ -187,7 +188,10 @@ message UpdateEventRequest {
 }
 message UpdateEventResponse { Event event = 1; }
 
-message GetEventRequest { string event_id = 1; }
+message GetEventRequest {
+  string event_id = 1;
+  string tenant_id = 2;
+}
 message GetEventResponse { Event event = 1; }
 
 message ListEventsRequest {

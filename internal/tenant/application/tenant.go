@@ -147,7 +147,7 @@ type UpdateEventUseCase interface {
 
 // GetEventUseCase retrieves one event by its public ID.
 type GetEventUseCase interface {
-	GetEvent(context.Context, string) (domain.Event, error)
+	GetEvent(ctx context.Context, tenantPublicID, eventPublicID string) (domain.Event, error)
 }
 
 // ListEventsUseCase lists events belonging to the requested tenant. The bool
@@ -567,13 +567,27 @@ func (s *TenantService) UpdateEvent(ctx context.Context, input UpdateEventInput)
 
 // GetEvent serves the service-to-service referential-integrity read. It
 // enforces the tenant boundary: the caller's tenant context (from the service
-// token's tenant_id claim) must match the event's tenant.
-func (s *TenantService) GetEvent(ctx context.Context, eventPublicID string) (domain.Event, error) {
+// token's tenant_id claim, or the request when the token has none) must match
+// the event's tenant.
+func (s *TenantService) GetEvent(ctx context.Context, tenantPublicID, eventPublicID string) (domain.Event, error) {
 	if eventPublicID == "" {
 		return domain.Event{}, ErrEventIDRequired
 	}
 
-	return s.resolveEvent(ctx, eventPublicID)
+	if _, ok := tenantctx.TenantPublicIDFromContext(ctx); ok || tenantPublicID == "" {
+		return s.resolveEvent(ctx, eventPublicID)
+	}
+
+	event, err := s.tenantRepository.FindEventByPublicID(ctx, eventPublicID)
+	if err != nil {
+		return domain.Event{}, err
+	}
+
+	if event.TenantPublicID() != tenantPublicID {
+		return domain.Event{}, tenantctx.ErrMismatch
+	}
+
+	return event, nil
 }
 
 // ListEvents returns the tenant's events in creation order. Archived events
