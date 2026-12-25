@@ -19,4 +19,5 @@
 | 接点 | RPC |
 |---|---|
 | 識別子の参照整合（グラフ編集） | TenantService.GetEvent |
+| イベント名の供給（ゲスト） | TenantService.GetEvent（ゲストコンテキスト） |
 | 所属の書き込み（関係参照が所有） | RelationAdminService（tenant_management_spec.md が実装） |
