@@ -174,7 +174,7 @@ proto の `tenant_id`／`event_id` はいずれも公開 ID（ランダムな 16
 イベントを対象にする RPC（`TransitionEventStatus`、`UpdateEvent`）は、読み込んだイベントの所属テナントをクレームと突合する。
 
 サービス間の参照系 RPC は境界の扱いが異なる。
-`GetEvent` はテナント文脈を持つ `service` トークン（ユーザー起点で `tenant_id` クレームを持つもの）を要求し、クレームがなければ `unauthenticated`、イベントの所属テナントと不一致なら `permission_denied` を返す。
+`GetEvent` は `service` トークンとテナント文脈を要求する。テナント文脈はトークンの `tenant_id` クレームで、クレームのないマシン起点のトークンではリクエストの `tenant_id` を使う。どちらもなければ `unauthenticated`、両方あって食い違うか、イベントの所属テナントと不一致なら `permission_denied` を返す。
 
 ### RPC ごとの認可
 

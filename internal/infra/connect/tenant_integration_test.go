@@ -900,13 +900,28 @@ func TestGetEventOverTransport(t *testing.T) {
 		}
 	})
 
+	t.Run("returns the event to a service token without tenant context that names its tenant", func(t *testing.T) {
+		res, err := p.tenantClient.GetEvent(authorized(context.Background(), internalJWTs(t).service), &tenantv1.GetEventRequest{EventId: created.GetEventId(), TenantId: tenant.PublicID()})
+		if err != nil {
+			t.Fatalf("GetEvent() error = %v", err)
+		}
+
+		if got, want := res.GetEvent().GetName(), "Festival"; got != want {
+			t.Errorf("Event.Name = %q, want %q", got, want)
+		}
+	})
+
 	tests := []struct {
-		name    string
-		eventID string
-		token   string
-		want    connectrpc.Code
+		name     string
+		eventID  string
+		tenantID string
+		token    string
+		want     connectrpc.Code
 	}{
 		{name: "rejects tenant_access token", eventID: created.GetEventId(), token: token, want: connectrpc.CodeUnauthenticated},
+		{name: "rejects service token without tenant context that names another tenant", eventID: created.GetEventId(), tenantID: other.PublicID(), token: internalJWTs(t).service, want: connectrpc.CodePermissionDenied},
+		{name: "rejects service token of the event's tenant that names another tenant", eventID: created.GetEventId(), tenantID: other.PublicID(), token: p.mintServiceToken(t, tenant.PublicID()), want: connectrpc.CodePermissionDenied},
+		{name: "rejects service token of another tenant that names the event's tenant", eventID: created.GetEventId(), tenantID: tenant.PublicID(), token: p.mintServiceToken(t, other.PublicID()), want: connectrpc.CodePermissionDenied},
 		{name: "rejects service token without tenant context", eventID: created.GetEventId(), token: internalJWTs(t).service, want: connectrpc.CodeUnauthenticated},
 		{name: "rejects service token of another tenant", eventID: created.GetEventId(), token: p.mintServiceToken(t, other.PublicID()), want: connectrpc.CodePermissionDenied},
 		{name: "reports unknown public IDs as not found", eventID: "0000000000000000", token: p.mintServiceToken(t, tenant.PublicID()), want: connectrpc.CodeNotFound},
@@ -914,7 +929,7 @@ func TestGetEventOverTransport(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := p.tenantClient.GetEvent(authorized(context.Background(), tt.token), &tenantv1.GetEventRequest{EventId: tt.eventID})
+			_, err := p.tenantClient.GetEvent(authorized(context.Background(), tt.token), &tenantv1.GetEventRequest{EventId: tt.eventID, TenantId: tt.tenantID})
 			if got := connectrpc.CodeOf(err); got != tt.want {
 				t.Fatalf("GetEvent() error code = %v, want %v", got, tt.want)
 			}

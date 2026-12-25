@@ -150,8 +150,9 @@ type TenantServiceClient interface {
 	CreateEvent(context.Context, *v1.CreateEventRequest) (*v1.CreateEventResponse, error)
 	TransitionEventStatus(context.Context, *v1.TransitionEventStatusRequest) (*v1.TransitionEventStatusResponse, error)
 	UpdateEvent(context.Context, *v1.UpdateEventRequest) (*v1.UpdateEventResponse, error)
-	// GetEvent is the referential-integrity read used by Graph Authoring. It
-	// requires token_use=service with tenant context.
+	// GetEvent is the read used by Graph Authoring and Guest Service. It requires
+	// token_use=service with tenant context: the token's tenant_id claim, or the
+	// request's tenant_id when the token carries no claim.
 	GetEvent(context.Context, *v1.GetEventRequest) (*v1.GetEventResponse, error)
 	ListEvents(context.Context, *v1.ListEventsRequest) (*v1.ListEventsResponse, error)
 }
@@ -178,8 +179,9 @@ type TenantServiceHandler interface {
 	CreateEvent(context.Context, *v1.CreateEventRequest) (*v1.CreateEventResponse, error)
 	TransitionEventStatus(context.Context, *v1.TransitionEventStatusRequest) (*v1.TransitionEventStatusResponse, error)
 	UpdateEvent(context.Context, *v1.UpdateEventRequest) (*v1.UpdateEventResponse, error)
-	// GetEvent is the referential-integrity read used by Graph Authoring. It
-	// requires token_use=service with tenant context.
+	// GetEvent is the read used by Graph Authoring and Guest Service. It requires
+	// token_use=service with tenant context: the token's tenant_id claim, or the
+	// request's tenant_id when the token carries no claim.
 	GetEvent(context.Context, *v1.GetEventRequest) (*v1.GetEventResponse, error)
 	ListEvents(context.Context, *v1.ListEventsRequest) (*v1.ListEventsResponse, error)
 }

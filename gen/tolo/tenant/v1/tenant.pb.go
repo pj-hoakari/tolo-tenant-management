@@ -1233,6 +1233,7 @@ func (x *UpdateEventResponse) GetEvent() *Event {
 type GetEventRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EventId       string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1270,6 +1271,13 @@ func (*GetEventRequest) Descriptor() ([]byte, []int) {
 func (x *GetEventRequest) GetEventId() string {
 	if x != nil {
 		return x.EventId
+	}
+	return ""
+}
+
+func (x *GetEventRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
 	}
 	return ""
 }
@@ -1489,9 +1497,10 @@ const file_tolo_tenant_v1_tenant_proto_rawDesc = "" +
 	"\tstarts_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
 	"\aends_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\"B\n" +
 	"\x13UpdateEventResponse\x12+\n" +
-	"\x05event\x18\x01 \x01(\v2\x15.tolo.tenant.v1.EventR\x05event\",\n" +
+	"\x05event\x18\x01 \x01(\v2\x15.tolo.tenant.v1.EventR\x05event\"I\n" +
 	"\x0fGetEventRequest\x12\x19\n" +
-	"\bevent_id\x18\x01 \x01(\tR\aeventId\"?\n" +
+	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1b\n" +
+	"\ttenant_id\x18\x02 \x01(\tR\btenantId\"?\n" +
 	"\x10GetEventResponse\x12+\n" +
 	"\x05event\x18\x01 \x01(\v2\x15.tolo.tenant.v1.EventR\x05event\"[\n" +
 	"\x11ListEventsRequest\x12\x1b\n" +
